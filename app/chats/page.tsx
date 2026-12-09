@@ -6,6 +6,8 @@ import { useStore } from "@/lib/store";
 import { Icon } from "@/lib/icons";
 import { Bubble } from "@/components/Bubble";
 import { SELLERS, formatNumber } from "@/lib/catalog";
+import { useSession } from "@/lib/session";
+import ServerChats from "@/components/ServerChats";
 
 type Conv = {
   id: string;
@@ -26,6 +28,7 @@ export default function ChatsPage() {
   const [msg, setMsg] = useState("");
   const [file, setFile] = useState<string | null>(null);
   const [mobileList, setMobileList] = useState(true);
+  const session = useSession();
   const boxRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -114,7 +117,15 @@ export default function ChatsPage() {
         <Link href="/help" className="text-[12px] font-semibold text-brand-600 hover:underline">Правила общения</Link>
       </div>
 
-      <div className="card mt-3 overflow-hidden md:grid md:grid-cols-[320px_1fr] md:h-[calc(100vh-210px)] md:min-h-[520px]">
+      {session.serverUser ? (
+        <ServerChats userId={session.serverUser.id} />
+      ) : (
+        <div className="card mt-3 p-4 text-[12.5px] text-ink-2">
+          <Link href="/auth" className="font-bold text-brand-600">Войдите</Link>, чтобы вести диалоги с поддержкой и продавцами — они сохраняются на сервере.
+        </div>
+      )}
+
+      <div className="card mt-4 overflow-hidden md:grid md:grid-cols-[320px_1fr] md:h-[calc(100vh-210px)] md:min-h-[520px]">
         {/* list */}
         <div className={`${mobileList ? "block" : "hidden"} md:block md:border-r md:border-line md:overflow-auto`}>
           <div className="border-b border-line p-2">

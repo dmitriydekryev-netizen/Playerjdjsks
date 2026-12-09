@@ -241,3 +241,57 @@ test("жалоба: валидация причины и запись в мод�
   assert.equal(ok.status, 200);
   assert.ok(ok.json.ticket);
 });
+
+test("чаты: тред поддержки, отправка, прочитанность и жалоба", async () => {
+  const user = await newUser("chat");
+  const threads = await call("/api/chat/threads", { session: user.session });
+  assert.equal(threads.status, 200);
+  assert.ok(threads.json.threads.length >= 1, "личный тред поддержки создаётся автоматически");
+  const thread = threads.json.threads.find((t) => t.kind === "support");
+  assert.ok(thread);
+
+  const sent = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/messages`, {
+    method: "POST",
+    body: { body: "Здравствуйте! Не приходит товар по заказу." },
+    session: user.session,
+  });
+  assert.equal(sent.status, 200, JSON.stringify(sent.json));
+
+  const list = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/messages`, { session: user.session });
+  assert.equal(list.status, 200);
+  const bodies = list.json.messages.map((m) => m.body).join(" | ");
+  assert.ok(bodies.includes("Не приходит товар"));
+  assert.ok(list.json.messages.some((m) => m.authorId === "support"), "поддержка отвечает в треде");
+
+  // после прочтения непрочитанных быть не должно
+  const after = await call("/api/chat/threads", { session: user.session });
+  const same = after.json.threads.find((t) => t.id === thread.id);
+  assert.equal(same.unread, 0);
+
+  const stranger = await newUser("chatx");
+  const foreign = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/messages`, { session: stranger.session });
+  assert.equal(foreign.status, 403, "чужой диалог недоступен");
+
+  const badFile = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/messages`, {
+    method: "POST",
+    body: { body: "", attachment: { name: "virus.exe", type: "application/x-msdownload", size: 100 } },
+    session: user.session,
+  });
+  assert.equal(badFile.status, 400, "опасные типы файлов блокируются");
+
+  const block = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/block`, { method: "POST", body: { blocked: true }, session: user.session });
+  assert.equal(block.status, 200);
+  const blockedSend = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/messages`, {
+    method: "POST",
+    body: { body: "Ещё одно сообщение" },
+    session: user.session,
+  });
+  assert.equal(blockedSend.status, 403);
+
+  const report = await call(`/api/chat/threads/${encodeURIComponent(thread.id)}/report`, {
+    method: "POST",
+    body: { reason: "Спам и подозрительные ссылки в переписке" },
+    session: user.session,
+  });
+  assert.equal(report.status, 200);
+});

@@ -133,6 +133,27 @@ export type Review = {
   createdAt: string;
 };
 
+export type ChatMessage = {
+  id: string;
+  threadId: string;
+  authorId: string;
+  body: string;
+  attachment: { name: string; type: string; size: number } | null;
+  readBy: string[];
+  createdAt: string;
+};
+
+export type ChatThread = {
+  id: string;
+  kind: "order" | "support" | "seller";
+  orderId: string | null;
+  participants: string[];
+  subject: string;
+  blockedBy: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type Report = {
   id: string;
   target: string;
@@ -155,6 +176,8 @@ export type DB = {
   promos: PromoCode[];
   reviews: Review[];
   reports: Report[];
+  threads: ChatThread[];
+  messages: ChatMessage[];
   audit: AuditEntry[];
   platformRevenue: number;
   counters: Record<string, number>;
@@ -172,6 +195,8 @@ const EMPTY: DB = {
   promos: [],
   reviews: [],
   reports: [],
+  threads: [],
+  messages: [],
   audit: [],
   platformRevenue: 0,
   counters: {},
