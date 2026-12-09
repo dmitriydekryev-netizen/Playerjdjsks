@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LISTINGS, SELLERS, SELLER_BY_SLUG, formatNumber, reviewsFor } from "@/lib/catalog";
+import { LISTINGS, SELLERS, SELLER_BY_SLUG, formatNumber, reviewsFor, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 import { ListingCard } from "@/components/ListingCard";
 
@@ -47,7 +47,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
             </h1>
             <div className="flex items-center gap-2 mt-1 flex-wrap">
               <span className="inline-flex items-center gap-1 text-[13px] font-bold"><Stars value={seller.rating} size={13} /> {seller.rating.toFixed(1)}</span>
-              <Link href={`/profile/${slug}/reviews`} className="text-[12.5px] text-brand-600 font-semibold">{formatNumber(seller.reviews)} отзывов</Link>
+              <Link href={`/profile/${slug}/reviews`} className="text-[12.5px] text-brand-600 font-semibold">{`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}</Link>
               <span className="text-[12px] text-ink-3">на Playerok с {seller.since}</span>
               {seller.online ? (
                 <span className="text-[11.5px] font-semibold text-good inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-good" /> онлайн</span>
@@ -59,7 +59,7 @@ export default async function SellerProfilePage({ params }: { params: Promise<{ 
             <div className="mt-2 flex flex-wrap gap-1.5">
               {seller.badge && <span className="text-[11px] font-bold bg-brand-50 text-brand-600 px-2 py-1 rounded-md">{seller.badge}</span>}
               {seller.auto && <span className="text-[11px] font-bold bg-[#E8F7EE] text-good px-2 py-1 rounded-md">Автовыдача</span>}
-              <span className="text-[11px] font-semibold bg-soft text-ink-2 px-2 py-1 rounded-md">{formatNumber(seller.sales)} продаж</span>
+              <span className="text-[11px] font-semibold bg-soft text-ink-2 px-2 py-1 rounded-md">{`${formatNumber(seller.sales)} ${plural(seller.sales, ["продажа", "продажи", "продаж"])}`}</span>
             </div>
           </div>
           <div className="flex gap-2">

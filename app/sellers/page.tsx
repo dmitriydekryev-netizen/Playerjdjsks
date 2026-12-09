@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SELLERS, formatNumber } from "@/lib/catalog";
+import { SELLERS, formatNumber, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 
 export const metadata = { title: "Проверенные продавцы" };
@@ -24,7 +24,7 @@ export default function SellersPage() {
             <p className="mt-2.5 text-[12px] text-ink-2 line-clamp-2 leading-snug">{s.description}</p>
             <div className="mt-2 flex items-center gap-2 text-[11px]">
               {s.auto && <span className="bg-[#E8F7EE] text-good font-bold px-2 py-0.5 rounded-md">Автовыдача</span>}
-              <span className="text-ink-3">{formatNumber(s.sales)} продаж</span>
+              <span className="text-ink-3">{`${formatNumber(s.sales)} ${plural(s.sales, ["продажа", "продажи", "продаж"])}`}</span>
               {s.online && <span className="ml-auto text-good inline-flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-good" /> онлайн</span>}
             </div>
           </Link>

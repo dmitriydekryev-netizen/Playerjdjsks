@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { formatPrice, formatNumber } from "@/lib/catalog";
+import { formatPrice, formatNumber, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 
 export default function ProfilePage() {
@@ -116,7 +116,7 @@ export default function ProfilePage() {
               <Stars value={u.rating} size={13} />
               <span className="text-[12.5px] font-bold">{u.rating.toFixed(1)}</span>
             </div>
-            <div className="text-[12px] text-ink-2 mt-1">{u.sales} продаж · {u.reviews} отзывов</div>
+            <div className="text-[12px] text-ink-2 mt-1">{`${u.sales} ${plural(u.sales, ["продажа", "продажи", "продаж"])} · ${u.reviews} ${plural(u.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
             <div className="mt-3 rounded-xl bg-soft p-3 text-[12px] text-ink-2">
               {u.isSeller ? "Вы продавец. Управляйте товарами в центре продавца." : "Станьте продавцом — размещайте товары бесплатно."}
             </div>

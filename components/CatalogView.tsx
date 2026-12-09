@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { LISTINGS, Listing, CATEGORIES, CATEGORY_NAMES, formatNumber } from "@/lib/catalog";
+import { LISTINGS, Listing, CATEGORIES, CATEGORY_NAMES, formatNumber, plural } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 import { ListingCard } from "./ListingCard";
 import { useStore } from "@/lib/store";
@@ -239,7 +239,7 @@ export function CatalogView(props: Props) {
                   <div className="flex-1">
                     <div className="text-[13px] font-semibold line-clamp-2">{l.title}</div>
                     <div className="text-[12px] text-ink-2 mt-1">{l.appName} · {l.categoryName} · {l.region}</div>
-                    <div className="text-[11px] text-ink-3 mt-1">{formatNumber(l.reviews)} отзывов · продавец {l.sellerSlug}</div>
+                    <div className="text-[11px] text-ink-3 mt-1">{`${formatNumber(l.reviews)} ${plural(l.reviews, ["отзыв", "отзыва", "отзывов"])}`} · продавец {l.sellerSlug}</div>
                   </div>
                 </div>
               ))}

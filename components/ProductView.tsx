@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Listing, SELLER_BY_SLUG, formatNumber, formatPrice, listingHref, reviewsFor } from "@/lib/catalog";
+import { Listing, SELLER_BY_SLUG, formatNumber, formatPrice, listingHref, reviewsFor, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 import { useStore } from "@/lib/store";
 import { ProductImage } from "./ListingCard";
@@ -84,7 +84,7 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
                   <Stars value={listing.rating} size={13} /> {listing.rating.toFixed(1)}
                 </span>
                 <a href="#reviews" className="text-[13px] text-brand-600 font-semibold hover:underline">
-                  {formatNumber(listing.reviews)} отзыв
+                  {`${formatNumber(listing.reviews)} ${plural(listing.reviews, ["отзыв", "отзыва", "отзывов"])}`}
                 </a>
                 <span className="text-[12px] text-ink-3">Продано: {formatNumber(listing.reviews * 3 + 12)}</span>
               </div>
@@ -167,7 +167,7 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
                 <div className="text-center">
                   <div className="text-[34px] font-extrabold leading-none">{seller.rating.toFixed(1)}</div>
                   <Stars value={seller.rating} size={14} />
-                  <div className="text-[11px] text-ink-3 mt-1">{formatNumber(seller.reviews)} отзывов</div>
+                  <div className="text-[11px] text-ink-3 mt-1">{`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
                 </div>
                 <div className="flex-1 min-w-[180px] space-y-1">
                   {[5, 4, 3, 2, 1].map((s) => {
@@ -212,7 +212,7 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
                 <div className="flex-1 min-w-0">
                   <div className="font-bold text-[15px] flex items-center gap-1">{seller.name} {seller.verified && <Icon name="verified" size={15} className="text-brand-500" />}</div>
                   <div className="flex items-center gap-2 mt-0.5 text-[12px] text-ink-2">
-                    <Stars value={seller.rating} size={11} /> {seller.rating.toFixed(1)} · {formatNumber(seller.reviews)} отзывов
+                    <Stars value={seller.rating} size={11} /> {seller.rating.toFixed(1)} · {`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}
                   </div>
                 </div>
                 <Icon name="chevron-right" size={18} className="text-ink-3" />
@@ -340,7 +340,7 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
             <span className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold" style={{ background: `linear-gradient(145deg, ${seller.color[0]}, ${seller.color[1]})` }}>{seller.glyph}</span>
             <div className="flex-1 min-w-0">
               <div className="text-[12.5px] font-bold flex items-center gap-1 truncate">{seller.name} {seller.verified && <Icon name="verified" size={13} className="text-brand-500" />}</div>
-              <div className="text-[11px] text-ink-2 flex items-center gap-1"><Stars value={seller.rating} size={10} /> {formatNumber(seller.reviews)} отзывов</div>
+              <div className="text-[11px] text-ink-2 flex items-center gap-1"><Stars value={seller.rating} size={10} /> {`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
             </div>
             <Icon name="chevron-right" size={16} className="text-ink-3" />
           </Link>

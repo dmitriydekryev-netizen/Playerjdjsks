@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SELLERS, SELLER_BY_SLUG, formatNumber, reviewsFor } from "@/lib/catalog";
+import { SELLERS, SELLER_BY_SLUG, formatNumber, reviewsFor, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 
 export function generateStaticParams() {
@@ -30,7 +30,7 @@ export default async function SellerReviewsPage({ params }: { params: Promise<{ 
           <div className="flex items-center gap-2 mt-1">
             <Stars value={seller.rating} size={14} />
             <span className="font-bold text-[14px]">{seller.rating.toFixed(1)}</span>
-            <span className="text-[12.5px] text-ink-3">{formatNumber(seller.reviews)} отзывов</span>
+            <span className="text-[12.5px] text-ink-3">{`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}</span>
           </div>
         </div>
         <Link href={`/profile/${seller.slug}/products`} className="btn btn-primary h-10 px-4 text-[12.5px]">К товарам</Link>

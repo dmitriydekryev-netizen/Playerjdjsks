@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { APPS, CATEGORIES, LISTINGS, formatPrice, formatNumber } from "@/lib/catalog";
+import { APPS, CATEGORIES, LISTINGS, formatPrice, formatNumber, plural } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 import { Icon, Logo } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
@@ -162,7 +162,7 @@ export default function SellerPage() {
                       <div className="w-12 shrink-0"><ProductImage listing={l} /></div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[12.5px] font-semibold line-clamp-1">{l.title}</div>
-                        <div className="text-[11px] text-ink-3">{l.appName} · остаток {l.quantity} · {formatNumber(l.reviews)} отзывов</div>
+                        <div className="text-[11px] text-ink-3">{l.appName} · остаток {l.quantity} · {`${formatNumber(l.reviews)} ${plural(l.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
                       </div>
                       <div className="text-[13px] font-bold">{formatPrice(l.price)}</div>
                       <button onClick={() => removeSellerProduct(slug)} className="text-ink-3 hover:text-bad p-1" aria-label="Снять с продажи"><Icon name="trash" size={15} /></button>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APPS, CATEGORIES, LISTINGS, SELLERS, formatNumber, appHref, listingHref } from "@/lib/catalog";
+import { APPS, CATEGORIES, LISTINGS, SELLERS, formatNumber, appHref, listingHref, plural } from "@/lib/catalog";
 import { AppStrip, CategoryRow, HeroSlider, PromoCards, ProductRow, SectionHead, TopUpWidget } from "@/components/HomeBlocks";
 import { AppTile, ListingCard } from "@/components/ListingCard";
 import { Icon, Stars } from "@/lib/icons";
@@ -118,7 +118,7 @@ export default function HomePage() {
                   </div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <Stars value={s.rating} size={11} />
-                    <span className="text-[11px] text-ink-3">{formatNumber(s.reviews)} отзывов</span>
+                    <span className="text-[11px] text-ink-3">{`${formatNumber(s.reviews)} ${plural(s.reviews, ["отзыв", "отзыва", "отзывов"])}`}</span>
                   </div>
                 </div>
               </div>

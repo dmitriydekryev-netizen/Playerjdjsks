@@ -42,7 +42,7 @@ export default async function SellerProductsPage({ params }: { params: Promise<{
           <div className="flex items-center gap-2 mt-0.5 text-[12px]">
             <Stars value={seller.rating} size={12} />
             <span className="font-bold">{seller.rating.toFixed(1)}</span>
-            <Link href={`/profile/${seller.slug}/reviews`} className="text-brand-600 font-semibold">{formatNumber(seller.reviews)} отзывов</Link>
+            <Link href={`/profile/${seller.slug}/reviews`} className="text-brand-600 font-semibold">{`${formatNumber(seller.reviews)} ${plural(seller.reviews, ["отзыв", "отзыва", "отзывов"])}`}</Link>
             <span className="text-ink-3">от {formatPrice(minPrice)}</span>
           </div>
         </div>
