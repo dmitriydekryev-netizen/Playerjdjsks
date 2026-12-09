@@ -40,6 +40,43 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  overflow-x: hidden;
+}
+
+/* iOS: не даём зуму при фокусе на input */
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
+/* Доступность: видимый фокус только при навигации с клавиатуры */
+:focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+/* Минимальная зона нажатия для иконочных кнопок на тач-устройствах */
+@media (pointer: coarse) {
+  button,
+  a.btn,
+  .chip {
+    min-height: 36px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 ::selection {
@@ -50,13 +87,15 @@ body {
 /* ---------- utility classes ---------- */
 .container-page {
   width: 100%;
-  max-width: 1400px;
+  max-width: 1440px;
   margin-inline: auto;
   padding-inline: 20px;
 }
-@media (max-width: 640px) {
-  .container-page { padding-inline: 12px; }
-}
+@media (max-width: 1024px) { .container-page { padding-inline: 16px; } }
+@media (max-width: 640px) { .container-page { padding-inline: 12px; } }
+
+/* safe-area для нижней таб-навигации */
+.safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 
 .card {
   background: #fff;
@@ -205,3 +244,33 @@ input::placeholder, textarea::placeholder { color: #98a2b3; }
   scroll-snap-type: x proximity;
 }
 .scroll-x > * { scroll-snap-align: start; }
+
+
+/* Скелетоны загрузки */
+.skeleton {
+  background: linear-gradient(90deg, #f2f4f7 25%, #e9edf3 37%, #f2f4f7 63%);
+  background-size: 400% 100%;
+  animation: skeleton 1.4s ease infinite;
+  border-radius: 12px;
+}
+@keyframes skeleton {
+  0% { background-position: 100% 50%; }
+  100% { background-position: 0 50%; }
+}
+
+/* Единый вид выпадающих списков */
+select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238a93a3' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  appearance: none;
+  padding-right: 32px !important;
+}
+
+/* Тонкий скроллбар на десктопе */
+@media (min-width: 1024px) {
+  * { scrollbar-width: thin; scrollbar-color: #d6dbe4 transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: #d6dbe4; border-radius: 8px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+}

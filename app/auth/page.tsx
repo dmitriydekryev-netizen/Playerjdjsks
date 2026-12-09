@@ -7,12 +7,15 @@ import { useStore } from "@/lib/store";
 import { Icon } from "@/lib/icons";
 
 export default function AuthPage() {
-  const { login, pushToast, state } = useStore();
+  const { login, pushToast, state, ready } = useStore();
   const [mode, setMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [agree, setAgree] = useState(true);
+  const [showPass, setShowPass] = useState(false);
+  const [remember, setRemember] = useState(true);
+  const strength = password.length === 0 ? 0 : Math.min(4, Math.floor(password.length / 3) + (/\d/.test(password) ? 1 : 0) + (/[A-ZА-Я]/.test(password) ? 1 : 0));
   const router = useRouter();
 
   const submit = (e: React.FormEvent) => {
@@ -24,6 +27,18 @@ export default function AuthPage() {
     login(mode === "register" ? name.trim() : name.trim() || email.split("@")[0], email);
     router.push("/profile");
   };
+
+  if (!ready) {
+    return (
+      <div className="container-page py-20">
+        <div className="mx-auto max-w-[420px] space-y-3">
+          <div className="h-10 animate-pulse rounded-xl bg-soft" />
+          <div className="h-11 animate-pulse rounded-xl bg-soft" />
+          <div className="h-11 animate-pulse rounded-xl bg-soft" />
+        </div>
+      </div>
+    );
+  }
 
   if (state.user) {
     return (
@@ -81,8 +96,43 @@ export default function AuthPage() {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="w-full h-11 rounded-xl border border-line px-3 text-[14px] outline-none focus:border-brand-400" />
             </Labeled>
             <Labeled label="Пароль">
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Минимум 6 символов" className="w-full h-11 rounded-xl border border-line px-3 text-[14px] outline-none focus:border-brand-400" />
+              <div className="relative">
+                <input
+                  type={showPass ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Минимум 6 символов"
+                  autoComplete={mode === "register" ? "new-password" : "current-password"}
+                  className="h-11 w-full rounded-xl border border-line px-3 pr-10 text-[14px] outline-none focus:border-brand-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-ink-3 hover:bg-soft"
+                  aria-label={showPass ? "Скрыть пароль" : "Показать пароль"}
+                >
+                  <Icon name="eye" size={16} />
+                </button>
+              </div>
+              {mode === "register" && password.length > 0 && (
+                <div className="mt-1.5 flex gap-1">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span key={i} className={`h-1 flex-1 rounded-full ${i < strength ? (strength <= 1 ? "bg-bad" : strength === 2 ? "bg-warn" : "bg-good") : "bg-soft"}`} />
+                  ))}
+                </div>
+              )}
             </Labeled>
+            {mode === "login" && (
+              <div className="flex items-center justify-between text-[12px]">
+                <label className="flex items-center gap-1.5 text-ink-2">
+                  <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="h-3.5 w-3.5 accent-brand-500" />
+                  Запомнить меня
+                </label>
+                <button type="button" onClick={() => pushToast("Ссылка для восстановления отправлена на e-mail", "info")} className="font-semibold text-brand-600">
+                  Забыли пароль?
+                </button>
+              </div>
+            )}
             <label className="flex items-start gap-2 text-[12px] text-ink-2 cursor-pointer pt-1">
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="accent-brand-500 w-4 h-4 mt-0.5" />
               <span>Я принимаю <Link href="/agreement" className="text-brand-600">пользовательское соглашение</Link> и <Link href="/privacy" className="text-brand-600">политику конфиденциальности</Link></span>
@@ -108,8 +158,14 @@ export default function AuthPage() {
               </button>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-ink-3 text-center">
-            Демо-режим: данные хранятся локально в вашем браузере.
+          <button
+            onClick={() => { login("Гость", "guest@playerok.demo"); router.push("/profile"); }}
+            className="btn btn-light-blue mt-2 h-10 w-full text-[12.5px]"
+          >
+            Войти в демо-аккаунт без регистрации
+          </button>
+          <p className="mt-3 text-center text-[11px] text-ink-3">
+            Демо-режим: данные хранятся локально в вашем браузере и не покидают устройство.
           </p>
         </div>
       </div>

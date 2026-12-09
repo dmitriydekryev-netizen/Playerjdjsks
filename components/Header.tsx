@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/lib/icons";
-import { APPS, LISTINGS, formatPrice, appHref, listingHref } from "@/lib/catalog";
+import { APPS, CATEGORIES, LISTINGS, formatNumber, formatPrice, appHref, listingHref } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 import { Logo } from "@/lib/icons";
 
@@ -50,18 +50,18 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-line">
-      <div className="container-page flex items-center gap-3 md:gap-5 h-[70px]">
+      <div className="container-page flex items-center gap-2 h-[58px] md:h-[70px] md:gap-5">
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Playerok — на главную">
-          <span className="font-extrabold text-[26px] tracking-[-1.2px] text-brand-600 hidden sm:inline">Playerok</span>
-          <span className="font-extrabold text-[24px] tracking-[-1px] text-brand-600 sm:hidden">P</span>
-          <span className="hidden sm:inline-flex w-7 h-7 rounded-full gradient-hero items-center justify-center text-white text-[13px] font-extrabold glow">
+          <span className="hidden text-[26px] font-extrabold tracking-[-1.2px] text-brand-600 sm:inline">Playerok</span>
+          <span className="text-[22px] font-extrabold tracking-[-1px] text-brand-600 sm:hidden">Playerok</span>
+          <span className="hidden h-7 w-7 items-center justify-center rounded-full gradient-hero text-[13px] font-extrabold text-white glow sm:inline-flex">
             ₽
           </span>
         </Link>
 
         <div ref={boxRef} className="relative flex-1 max-w-[720px]">
           <form onSubmit={submit}>
-            <div className="flex items-center gap-2 h-11 rounded-full bg-soft border border-transparent focus-within:border-brand-200 focus-within:bg-white transition px-4">
+            <div className="flex h-10 items-center gap-2 rounded-full border border-transparent bg-soft px-3.5 transition focus-within:border-brand-200 focus-within:bg-white md:h-11 md:px-4">
               <Icon name="search" size={18} className="text-ink-3" />
               <input
                 value={q}
@@ -82,7 +82,7 @@ export function Header() {
             </div>
           </form>
 
-          {openSearch && ql && (
+          {openSearch && (
             <div className="absolute left-0 right-0 top-[52px] bg-white rounded-2xl border border-line shadow-2xl overflow-hidden z-50 fade-up">
               {appHits.length > 0 && (
                 <div className="p-2 border-b border-line">
@@ -97,7 +97,9 @@ export function Header() {
               )}
               {listingHits.length > 0 && (
                 <div className="p-2">
-                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">Товары</div>
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">
+                    {`Товары · ${formatNumber(listingHits.length)} совпадений`}
+                  </div>
                   {listingHits.map((l) => (
                     <Link key={l.slug} href={listingHref(l)} className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-soft">
                       <Logo slug={l.appSlug} glyph={l.appName[0]} colors={["#1a4ff0", "#5b8dff"]} size={34} />
@@ -110,12 +112,42 @@ export function Header() {
               {!appHits.length && !listingHits.length && (
                 <div className="p-6 text-center text-ink-3 text-sm">Ничего не найдено. Попробуйте «Roblox» или «В-баксы».</div>
               )}
-              <button
-                onClick={submit}
-                className="w-full text-left px-4 py-3 text-[13px] font-semibold text-brand-600 hover:bg-soft border-t border-line"
-              >
-                Показать все результаты по запросу «{q}»
-              </button>
+              {!ql && (
+                <div className="p-2">
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">Популярные запросы</div>
+                  <div className="flex flex-wrap gap-1.5 px-2 pb-2">
+                    {["Robux", "В-баксы", "ChatGPT Plus", "Steam", "Genshin Impact", "Brawl Pass", "CS2 скины"].map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => {
+                          setQ(t);
+                          router.push(`/search?q=${encodeURIComponent(t)}`);
+                          setOpenSearch(false);
+                        }}
+                        className="rounded-full bg-soft px-2.5 py-1 text-[12px] font-medium hover:bg-brand-50 hover:text-brand-600"
+                      >
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">Категории</div>
+                  <div className="grid grid-cols-2 gap-0.5 px-1 pb-2">
+                    {CATEGORIES.slice(0, 8).map((c) => (
+                      <Link key={c.slug} href={`/catalog?category=${c.slug}`} onClick={() => setOpenSearch(false)} className="rounded-xl px-2.5 py-2 text-[12.5px] font-medium hover:bg-soft">
+                        {c.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {ql && (
+                <button
+                  onClick={submit}
+                  className="w-full border-t border-line px-4 py-3 text-left text-[13px] font-semibold text-brand-600 hover:bg-soft"
+                >
+                  {`Показать все результаты по запросу «${q}»`}
+                </button>
+              )}
             </div>
           )}
         </div>

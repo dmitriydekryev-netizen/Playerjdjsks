@@ -14,7 +14,7 @@ const METHODS = [
 ];
 
 export default function WalletPage() {
-  const { ready, state, topUp, claimDaily, transferTokens, pushToast } = useStore();
+  const { ready, state, topUp, claimDaily, transferTokens, pushToast, requestPayout } = useStore();
   const [amount, setAmount] = useState(1000);
   const [tab, setTab] = useState<"balance" | "tokens" | "history">("balance");
   const [method, setMethod] = useState("СБП");
@@ -22,6 +22,10 @@ export default function WalletPage() {
   const [toUser, setToUser] = useState("");
   const [transfer, setTransfer] = useState(100);
   const [filter, setFilter] = useState<"all" | "in" | "out">("all");
+  const [payoutAmount, setPayoutAmount] = useState("");
+  const [payoutMethod, setPayoutMethod] = useState("СБП");
+  const [payoutReq, setPayoutReq] = useState("");
+  const [payoutOpen, setPayoutOpen] = useState(false);
 
   if (!ready) return <div className="container-page py-20 text-center text-ink-3">Загрузка…</div>;
   if (!state.user) {
@@ -144,6 +148,73 @@ export default function WalletPage() {
                 Токены начисляются за покупки (4% от суммы), отзывы (+50) и ежедневный вход (+100). 1 токен = 1 ₽ скидки.
               </div>
             </>
+          )}
+
+          {tab === "balance" && (
+            <div className="mt-4 rounded-xl border border-line p-3">
+              <button onClick={() => setPayoutOpen((v) => !v)} className="flex w-full items-center justify-between">
+                <span className="text-[13px] font-bold">Вывести средства</span>
+                <Icon name={payoutOpen ? "chevron-up" : "chevron-down"} size={16} className="text-ink-3" />
+              </button>
+              {payoutOpen && (
+                <div className="mt-2.5 grid gap-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <label className="block">
+                      <span className="mb-1 block text-[10.5px] font-bold uppercase text-ink-3">Сумма, ₽</span>
+                      <input
+                        value={payoutAmount}
+                        onChange={(e) => setPayoutAmount(e.target.value.replace(/\D/g, ""))}
+                        placeholder="от 500"
+                        inputMode="numeric"
+                        className="h-10 w-full rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-[10.5px] font-bold uppercase text-ink-3">Способ</span>
+                      <select value={payoutMethod} onChange={(e) => setPayoutMethod(e.target.value)} className="h-10 w-full rounded-lg border border-line px-3 text-[13px] outline-none">
+                        {["СБП", "Карта МИР", "ЮMoney", "USDT (TRC-20)"].map((m) => <option key={m}>{m}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <input
+                    value={payoutReq}
+                    onChange={(e) => setPayoutReq(e.target.value)}
+                    placeholder={payoutMethod === "СБП" ? "+7 900 000-00-00" : payoutMethod.includes("USDT") ? "TRC-20 адрес кошелька" : "Реквизиты для выплаты"}
+                    className="h-10 w-full rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400"
+                  />
+                  <div className="flex items-center justify-between">
+                    <button onClick={() => setPayoutAmount(String(Math.min(Math.floor(u.balance), 999999)))} className="text-[11.5px] font-semibold text-brand-600">Вывести всё</button>
+                    <button
+                      onClick={() => {
+                        if (requestPayout(Number(payoutAmount) || 0, payoutMethod, payoutReq)) {
+                          setPayoutAmount("");
+                          setPayoutReq("");
+                          setPayoutOpen(false);
+                        }
+                      }}
+                      className="btn btn-primary h-9 px-4 text-[12.5px]"
+                    >
+                      Создать заявку
+                    </button>
+                  </div>
+                  <p className="text-[10.5px] text-ink-3">Минимум 500 ₽ · зачисление в течение 24 часов · комиссия 0 ₽</p>
+                </div>
+              )}
+              {state.payouts.length > 0 && (
+                <div className="mt-2.5 space-y-1.5 border-t border-line pt-2.5">
+                  <div className="text-[10.5px] font-bold uppercase text-ink-3">Заявки на вывод</div>
+                  {state.payouts.slice(0, 4).map((p) => (
+                    <div key={p.id} className="flex items-center gap-2 text-[11.5px]">
+                      <span className="font-bold">{formatPrice(p.amount)}</span>
+                      <span className="text-ink-3">{p.method}</span>
+                      <span className="ml-auto rounded-md bg-[#FFF4E8] px-2 py-0.5 text-[10px] font-bold text-warn">
+                        {p.status === "processing" ? "в обработке" : p.status === "paid" ? "выплачено" : "отклонено"}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
 
           {tab === "history" && (

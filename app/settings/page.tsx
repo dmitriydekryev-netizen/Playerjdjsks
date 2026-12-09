@@ -9,8 +9,11 @@ export default function SettingsPage() {
   const { ready, state, pushToast, logout, updateProfile } = useStore();
   const [tab, setTab] = useState<"profile" | "security" | "notifications" | "payouts">("profile");
   const [notif, setNotif] = useState({ orders: true, promo: true, news: false, chat: true });
+  const [pushState, setPushState] = useState<"default" | "granted" | "denied" | "unsupported">("default");
   const [draft, setDraft] = useState({ name: "", email: "", bio: "", phone: "" });
   const [loaded, setLoaded] = useState(false);
+  const [pass, setPass] = useState({ current: "", next: "", repeat: "" });
+  const [twoFa, setTwoFa] = useState(false);
 
   if (!ready) return <div className="container-page py-20 text-center text-ink-3">Загрузка…</div>;
   if (!state.user) {
@@ -82,18 +85,60 @@ export default function SettingsPage() {
       {tab === "security" && (
         <div className="card p-5 mt-3 grid gap-2.5">
           {[
-            { l: "Текущий пароль", p: "••••••••" },
-            { l: "Новый пароль", p: "Минимум 6 символов" },
-            { l: "Повторите пароль", p: "••••••••" },
+            { k: "current" as const, l: "Текущий пароль", p: "••••••••" },
+            { k: "next" as const, l: "Новый пароль", p: "Минимум 6 символов" },
+            { k: "repeat" as const, l: "Повторите пароль", p: "••••••••" },
           ].map((f) => (
             <label key={f.l} className="block">
               <span className="block text-[11px] font-bold uppercase text-ink-3 mb-1">{f.l}</span>
-              <input type="password" placeholder={f.p} className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400" />
+              <input
+                type="password"
+                value={pass[f.k]}
+                onChange={(e) => setPass((p) => ({ ...p, [f.k]: e.target.value }))}
+                placeholder={f.p}
+                className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400"
+              />
             </label>
           ))}
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => pushToast("Пароль обновлён")} className="btn btn-primary h-10 px-5 text-[13px]">Сменить пароль</button>
-            <button onClick={() => pushToast("Подтверждение по e-mail отправлено", "info")} className="btn btn-outline h-10 px-4 text-[13px]">Включить 2FA</button>
+            <button
+              onClick={() => {
+                if (pass.next.length < 6) return pushToast("Новый пароль должен быть не короче 6 символов", "err");
+                if (pass.next !== pass.repeat) return pushToast("Пароли не совпадают", "err");
+                setPass({ current: "", next: "", repeat: "" });
+                pushToast("Пароль обновлён");
+              }}
+              className="btn btn-primary h-10 px-5 text-[13px]"
+            >
+              Сменить пароль
+            </button>
+            <button
+              onClick={() => {
+                setTwoFa(!twoFa);
+                pushToast(twoFa ? "Двухфакторная аутентификация отключена" : "2FA включена: код будет приходить на e-mail", "info");
+              }}
+              className={`btn h-10 px-4 text-[13px] ${twoFa ? "btn-ghost" : "btn-outline"}`}
+            >
+              {twoFa ? "2FA включена" : "Включить 2FA"}
+            </button>
+          </div>
+          <div className="mt-1 rounded-xl border border-line p-3">
+            <div className="text-[12.5px] font-bold">Активные сессии</div>
+            <div className="mt-1.5 space-y-1.5">
+              {[
+                { d: "Это устройство", m: "Браузер · сейчас", now: true },
+                { d: "Мобильное приложение", m: "iOS · 2 дня назад", now: false },
+              ].map((s2) => (
+                <div key={s2.d} className="flex items-center gap-2 text-[11.5px]">
+                  <Icon name={s2.now ? "check" : "phone"} size={13} className={s2.now ? "text-good" : "text-ink-3"} />
+                  <span className="font-semibold">{s2.d}</span>
+                  <span className="text-ink-3">{s2.m}</span>
+                  {!s2.now && (
+                    <button onClick={() => pushToast("Сессия завершена", "info")} className="ml-auto font-semibold text-bad">Выйти</button>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
           <div className="mt-2 rounded-xl bg-soft p-3 flex items-start gap-2">
             <Icon name="shield" size={16} className="text-good mt-0.5" />
@@ -134,7 +179,7 @@ export default function SettingsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <button
-              onClick={() => (u.balance >= 500 ? pushToast("Заявка на вывод создана, деньги придут в течение 24 часов") : pushToast("Минимальная сумма вывода — 500 ₽", "err"))}
+              onClick={() => { window.location.href = "/wallet"; }}
               className="btn btn-primary h-10 px-5 text-[13px]"
             >
               Вывести средства
@@ -167,6 +212,42 @@ export default function SettingsPage() {
               </button>
             </label>
           ))}
+
+          <div className="mt-2 rounded-xl border border-line p-3">
+            <div className="text-[12.5px] font-bold">Push-уведомления в браузере</div>
+            <p className="mt-0.5 text-[11.5px] text-ink-3">
+              Уведомления о выдаче товара и сообщениях продавца, даже если вкладка закрыта.
+            </p>
+            <button
+              onClick={async () => {
+                if (typeof window === "undefined" || !("Notification" in window)) {
+                  setPushState("unsupported");
+                  pushToast("Браузер не поддерживает push-уведомления", "err");
+                  return;
+                }
+                const res = await Notification.requestPermission();
+                setPushState(res as typeof pushState);
+                if (res === "granted") {
+                  new Notification("Playerok", { body: "Push-уведомления включены. Сообщим о выдаче товара.", icon: "/icons/icon-192.png" });
+                  pushToast("Push-уведомления включены");
+                } else {
+                  pushToast("Разрешение не выдано — уведомления в браузере отключены", "info");
+                }
+              }}
+              className="btn btn-outline mt-2 h-9 px-3 text-[12px]"
+            >
+              {pushState === "granted" ? "Уведомления включены" : pushState === "denied" ? "Заблокировано в браузере" : "Разрешить уведомления"}
+            </button>
+          </div>
+          <button
+            onClick={() => {
+              localStorage.setItem("playerok-notif-prefs", JSON.stringify(notif));
+              pushToast("Настройки уведомлений сохранены");
+            }}
+            className="btn btn-primary h-10 w-fit px-5 text-[13px]"
+          >
+            Сохранить настройки
+          </button>
         </div>
       )}
     </div>

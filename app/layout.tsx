@@ -16,6 +16,17 @@ export const metadata: Metadata = {
   description:
     "Безопасная площадка для покупки и продажи игровой валюты, аккаунтов, доната, скинов и подписок. Гарантия сделки, автовыдача 24/7, тысячи проверенных продавцов.",
   keywords: ["игровая валюта", "донат", "аккаунты", "скины", "подписки", "маркетплейс"],
+  metadataBase: new URL("https://playerok-clone-two.vercel.app"),
+  applicationName: "Playerok",
+  appleWebApp: { capable: true, title: "Playerok", statusBarStyle: "default" },
+  alternates: { canonical: "/" },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
   openGraph: {
     title: "Playerok — маркетплейс игровых товаров и услуг",
     description: "Гарантия сделки, автовыдача 24/7, тысячи проверенных продавцов.",
@@ -44,9 +55,17 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
       </head>
       <body>
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-[13px] focus:font-bold focus:shadow-lg"
+        >
+          Перейти к содержимому
+        </a>
         <StoreProvider>
           <Header />
-          <main className="min-h-[60vh] pb-24 md:pb-0">{children}</main>
+          <main id="main" className="min-h-[60vh] pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0">
+            {children}
+          </main>
           <Footer />
           <MobileNav />
           <Toasts />
