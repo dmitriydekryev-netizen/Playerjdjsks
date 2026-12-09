@@ -6,7 +6,7 @@ import { DomainError } from "@/lib/server/market";
 
 export async function POST(req: Request) {
   try {
-    if (!rateLimit(clientKey(req, "register"), 10, 60_000)) throw new DomainError(429, "Слишком много попыток, попробуйте позже");
+    if (!rateLimit(clientKey(req, "register"), 40, 60_000)) throw new DomainError(429, "Слишком много попыток, попробуйте позже");
     const data = await body<{ email?: string; password?: string; name?: string }>(req);
     const email = (data.email || "").trim().toLowerCase();
     const name = (data.name || "").trim();

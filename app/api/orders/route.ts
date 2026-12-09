@@ -21,7 +21,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    if (!rateLimit(clientKey(req, "order"), 20, 60_000)) throw new DomainError(429, "Слишком много запросов");
+    if (!rateLimit(clientKey(req, "order"), 60, 60_000)) throw new DomainError(429, "Слишком много запросов");
     const user = await requireUser();
     const data = await body<{ listingId?: string; slug?: string; qty?: number; method?: string; idempotencyKey?: string }>(req);
     if (!data.listingId && !data.slug) throw new DomainError(400, "Не указан товар");

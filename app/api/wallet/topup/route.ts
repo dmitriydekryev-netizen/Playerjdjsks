@@ -17,7 +17,7 @@ import { DomainError } from "@/lib/server/market";
  */
 export async function POST(req: Request) {
   try {
-    if (!rateLimit(clientKey(req, "topup"), 10, 60_000)) throw new DomainError(429, "Слишком много запросов");
+    if (!rateLimit(clientKey(req, "topup"), 40, 60_000)) throw new DomainError(429, "Слишком много запросов");
     const user = await requireUser();
     const { amount, demo } = await body<{ amount?: number; demo?: boolean }>(req);
     const sum = Math.round(Number(amount || 0));
