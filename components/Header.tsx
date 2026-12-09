@@ -52,8 +52,7 @@ export function Header() {
     <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-line">
       <div className="container-page flex items-center gap-2 h-[58px] md:h-[70px] md:gap-5">
         <Link href="/" className="flex items-center gap-2 shrink-0" aria-label="Playerok — на главную">
-          <span className="hidden text-[26px] font-extrabold tracking-[-1.2px] text-brand-600 sm:inline">Playerok</span>
-          <span className="text-[22px] font-extrabold tracking-[-1px] text-brand-600 sm:hidden">Playerok</span>
+          <span className="text-[21px] font-extrabold tracking-[-1px] text-brand-600 sm:text-[26px] sm:tracking-[-1.2px]">Playerok</span>
           <span className="hidden h-7 w-7 items-center justify-center rounded-full gradient-hero text-[13px] font-extrabold text-white glow sm:inline-flex">
             ₽
           </span>

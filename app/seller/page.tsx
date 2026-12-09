@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { APPS, CATEGORIES, formatNumber, formatPrice, plural } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 import { Icon, Logo } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
+import { useSession } from "@/lib/session";
+import { api, type ServerListing } from "@/lib/api";
 
 export default function SellerPage() {
-  const { ready, state, createListing, setSellerPrice, setSellerStock, unpublish, pushToast } = useStore();
+  const { ready, state, createListing, setSellerPrice, setSellerStock, unpublish, deleteServerListing, pushToast } = useStore();
+  const session = useSession();
+  const [serverListings, setServerListings] = useState<ServerListing[]>([]);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [title, setTitle] = useState("");
   const [appSlug, setAppSlug] = useState(APPS[0].slug);
@@ -21,6 +25,18 @@ export default function SellerPage() {
   const [tab, setTab] = useState<"products" | "orders" | "stats">("products");
 
   const mine = useMemo(() => state.customListings, [state.customListings]);
+
+  /* Объявления, созданные через серверное API (реальные записи в БД). */
+  const loadServerListings = useCallback(async () => {
+    if (!session.serverUser) return setServerListings([]);
+    const res = await fetch(`/api/listings?seller=${encodeURIComponent(session.serverUser.id)}`, { cache: "no-store" });
+    const json = await res.json();
+    if (json?.ok) setServerListings(json.listings as ServerListing[]);
+  }, [session.serverUser]);
+
+  useEffect(() => {
+    void loadServerListings();
+  }, [loadServerListings]);
   const sales = state.orders.filter((o) => o.status === "completed" || o.status === "delivered");
   const revenue = sales.reduce((a, o) => a + o.total, 0);
   const commission = Math.round(revenue * 0.2);
@@ -56,19 +72,33 @@ export default function SellerPage() {
     );
   }
 
-  const publish = () => {
-    const ok = createListing({
+  /**
+   * Публикация: сначала на сервере (реальная запись в БД с проверкой прав),
+   * локальный каталог обновляется только после успешного ответа.
+   */
+  const publish = async () => {
+    const payload = {
       title,
       appSlug,
       categorySlug: category,
       price: Number(price) || 0,
       quantity: Number(qty) || 1,
       description: desc,
-    });
-    if (!ok) return;
+    };
+    if (!session.serverUser) {
+      pushToast("Войдите в аккаунт продавца, чтобы публиковать объявления", "err");
+      return;
+    }
+    const res = await api.createListing(payload);
+    if (!res.ok) {
+      pushToast(res.error, "err");
+      return;
+    }
+    createListing(payload);
     setTitle("");
     setDesc("");
     setStep(3);
+    void loadServerListings();
   };
 
   return (
@@ -102,7 +132,7 @@ export default function SellerPage() {
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[
-              { l: "Товаров", v: mine.length },
+              { l: "Товаров", v: mine.length + serverListings.length },
               { l: "Заказов", v: sales.length },
               { l: "Выручка", v: formatPrice(revenue) },
             ].map((s) => (
@@ -120,7 +150,7 @@ export default function SellerPage() {
           {/* tabs */}
           <div className="flex gap-1.5 overflow-x-auto hide-scrollbar">
             {[
-              { id: "products" as const, label: `Мои товары (${mine.length})` },
+              { id: "products" as const, label: `Мои товары (${mine.length + serverListings.length})` },
               { id: "orders" as const, label: `Заказы (${sales.length})` },
               { id: "stats" as const, label: "Статистика" },
             ].map((t) => (
@@ -148,6 +178,49 @@ export default function SellerPage() {
                 </div>
               ) : (
                 <div className="divide-y divide-line">
+                  {serverListings.map((l) => (
+                    <div key={l.id} className="p-3">
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-[12.5px] font-semibold line-clamp-2">{l.title}</div>
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-3">
+                            <span className="rounded bg-[#E8F7EE] px-1.5 py-0.5 font-bold text-good">БД</span>
+                            <span>{APPS.find((a) => a.slug === l.appSlug)?.name ?? l.appSlug}</span>
+                            <span>· {l.status === "active" ? "активно" : "на паузе"}</span>
+                          </div>
+                        </div>
+                        <button
+                          onClick={async () => { await deleteServerListing(l.id); void loadServerListings(); }}
+                          className="rounded-lg p-1.5 text-ink-3 hover:bg-soft hover:text-bad"
+                          aria-label="Удалить объявление"
+                        >
+                          <Icon name="trash" size={16} />
+                        </button>
+                      </div>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:max-w-[320px]">
+                        <label className="flex items-center gap-1.5 rounded-lg border border-line px-2">
+                          <span className="text-[10.5px] text-ink-3">₽</span>
+                          <input
+                            defaultValue={l.price}
+                            onBlur={async (e) => { await api.updateListing(l.id, { price: Math.max(10, Number(e.target.value.replace(/\D/g, "")) || 10) }); void loadServerListings(); }}
+                            inputMode="numeric"
+                            className="h-8 w-full bg-transparent text-[12.5px] font-bold outline-none"
+                            aria-label="Цена"
+                          />
+                        </label>
+                        <label className="flex items-center gap-1.5 rounded-lg border border-line px-2">
+                          <span className="text-[10.5px] text-ink-3">шт.</span>
+                          <input
+                            defaultValue={l.quantity}
+                            onBlur={async (e) => { await api.updateListing(l.id, { quantity: Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0) }); void loadServerListings(); }}
+                            inputMode="numeric"
+                            className="h-8 w-full bg-transparent text-[12.5px] outline-none"
+                            aria-label="Остаток"
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  ))}
                   {filtered.map((l) => {
                     const asListing = {
                       id: l.slug,
@@ -336,7 +409,7 @@ export default function SellerPage() {
                   </label>
                   <div className="flex gap-2">
                     <button onClick={() => setStep(1)} className="btn btn-ghost h-10 px-4 text-[13px]">Назад</button>
-                    <button onClick={publish} className="btn btn-primary h-10 px-5 text-[13px]">Опубликовать товар</button>
+                    <button onClick={() => void publish()} className="btn btn-primary h-10 px-5 text-[13px]">Опубликовать товар</button>
                   </div>
                 </div>
               )}

@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
+import { useSession } from "@/lib/session";
+import { ServerWallet } from "@/components/ServerWallet";
 import { formatPrice, formatNumber } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 
@@ -63,6 +65,8 @@ export default function WalletPage() {
     <div className="container-page pt-5">
       <h1 className="font-extrabold text-[26px] tracking-[-.02em]">Кошелёк</h1>
       <p className="text-[13px] text-ink-2 mt-0.5">Баланс, токены и история операций</p>
+
+      <ServerWallet />
 
       <div className="grid lg:grid-cols-[1.1fr_1fr] gap-3 mt-4">
         <div className="card p-5">

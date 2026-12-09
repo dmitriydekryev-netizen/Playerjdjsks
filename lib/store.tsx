@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { customListingToItem, registerCustomListings, type Listing } from "./catalog";
+import { api } from "./api";
 
 export type CartItem = { slug: string; qty: number };
 export type User = {
@@ -189,8 +190,9 @@ type Ctx = {
   toggleFollow: (sellerSlug: string) => void;
   toggleCompare: (slug: string) => void;
   updateProfile: (patch: Partial<Pick<User, "name" | "email" | "bio" | "phone" | "avatarColor">>) => void;
-  setSellerPrice: (slug: string, price: number) => void;
-  setSellerStock: (slug: string, quantity: number) => void;
+  setSellerPrice: (slug: string, price: number) => void | Promise<void>;
+  setSellerStock: (slug: string, quantity: number) => void | Promise<void>;
+  deleteServerListing: (listingId: string) => Promise<void>;
   unpublish: (slug: string) => void;
   createListing: (input: { title: string; appSlug: string; categorySlug: string; price: number; quantity: number; description: string }) => boolean;
   requestPayout: (amount: number, method: string, requisites: string) => boolean;
@@ -218,14 +220,44 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const toastId = useRef(0);
 
   useEffect(() => {
+    let local: Partial<State> | null = null;
     try {
       const raw = localStorage.getItem(KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<State>;
-        setState({ ...EMPTY, ...parsed });
-      }
+      if (raw) local = JSON.parse(raw) as Partial<State>;
     } catch {}
-    setReady(true);
+    if (local) setState({ ...EMPTY, ...local, user: null });
+
+    /* Аккаунт берём с сервера (cookie-сессия), а не из localStorage:
+       магазинные данные (корзина, избранное, черновики) остаются локальными. */
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
+        const json = await res.json();
+        if (cancelled) return;
+        const serverUser = json?.user as { name: string; email: string; balance: number; role: string } | null;
+        if (serverUser) {
+          setState((s) => ({
+            ...s,
+            user: {
+              name: serverUser.name,
+              email: serverUser.email,
+              joined: new Date().toISOString(),
+              balance: serverUser.balance,
+              tokens: s.user?.tokens ?? 640,
+              isSeller: serverUser.role === "seller" || serverUser.role === "admin" || serverUser.role === "moderator",
+              sales: s.user?.sales ?? 0,
+              rating: 5,
+              reviews: 0,
+            },
+          }));
+        }
+      } catch {}
+      if (!cancelled) setReady(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   /* Пользовательские объявления попадают в клиентский каталог после восстановления стора. */
@@ -236,7 +268,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     try {
-      localStorage.setItem(KEY, JSON.stringify(state));
+      localStorage.setItem(KEY, JSON.stringify({ ...state, user: null }));
     } catch {}
   }, [state, ready]);
 
@@ -316,6 +348,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   );
 
   const logout = useCallback(() => {
+    void fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     setState((s) => ({ ...s, user: null }));
     pushToast("Вы вышли из аккаунта", "info");
   }, [pushToast]);
@@ -807,17 +840,43 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     [pushToast]
   );
 
+  /**
+   * Изменение цены/остатка: сервер — источник истины для объявлений из БД,
+   * локальный оверрайд остаётся для демо-объявлений кабинета.
+   */
   const setSellerPrice = useCallback(
-    (slug: string, price: number) => {
+    async (slug: string, price: number) => {
+      if (slug.startsWith("srv:")) {
+        const res = await api.updateListing(slug.slice(4), { price });
+        if (!res.ok) return pushToast(res.error, "err");
+        pushToast("Цена обновлена на сервере");
+        return;
+      }
       setState((s) => ({ ...s, sellerPrices: { ...s.sellerPrices, [slug]: price } }));
       pushToast("Цена обновлена");
     },
     [pushToast]
   );
 
-  const setSellerStock = useCallback((slug: string, quantity: number) => {
+  const setSellerStock = useCallback(async (slug: string, quantity: number) => {
+    if (slug.startsWith("srv:")) {
+      const res = await api.updateListing(slug.slice(4), { quantity });
+      if (!res.ok) return pushToast(res.error, "err");
+      pushToast("Остаток обновлён на сервере");
+      return;
+    }
     setState((s) => ({ ...s, sellerStock: { ...s.sellerStock, [slug]: quantity } }));
-  }, []);
+  }, [pushToast]);
+
+  /** Удаление объявления: серверное, если оно пришло из БД. */
+  const deleteServerListing = useCallback(
+    async (listingId: string) => {
+      const res = await api.deleteListing(listingId);
+      if (!res.ok) return pushToast(res.error, "err");
+      pushToast("Объявление удалено", "info");
+    },
+    [pushToast]
+  );
 
   const unpublish = useCallback(
     (slug: string) => {
@@ -985,6 +1044,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     toggleCompare,
     updateProfile,
     setSellerPrice,
+    deleteServerListing,
     setSellerStock,
     unpublish,
     createListing,

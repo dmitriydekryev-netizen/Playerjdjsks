@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
+import { SessionProvider } from "@/lib/session";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { MobileNav } from "@/components/MobileNav";
@@ -61,7 +62,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Перейти к содержимому
         </a>
-        <StoreProvider>
+        <SessionProvider>
+          <StoreProvider>
           <Header />
           <main id="main" className="min-h-[60vh] pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0">
             {children}
@@ -71,7 +73,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Toasts />
           <CookieBanner />
           <SupportButton />
-        </StoreProvider>
+          </StoreProvider>
+        </SessionProvider>
       </body>
     </html>
   );

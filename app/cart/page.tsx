@@ -29,7 +29,23 @@ export default function CartPage() {
         </div>
         <h1 className="mt-4 font-extrabold text-[24px]">Корзина пуста</h1>
         <p className="mt-1 text-[14px] text-ink-2">Добавьте товары из каталога, чтобы оформить заказ.</p>
-        <Link href="/catalog" className="btn btn-primary h-11 px-6 mt-4 text-[14px] inline-flex">Перейти в каталог</Link>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Link href="/catalog" className="btn btn-primary inline-flex h-11 px-6 text-[14px]">Перейти в каталог</Link>
+          <Link href="/favorites" className="btn btn-outline inline-flex h-11 px-5 text-[14px]">Избранное</Link>
+        </div>
+        <div className="mx-auto mt-6 grid max-w-[640px] gap-2 text-left sm:grid-cols-3">
+          {[
+            { i: "shield" as const, t: "Гарантия сделки", d: "Деньги у площадки до получения" },
+            { i: "bolt" as const, t: "Автовыдача", d: "Товар приходит сразу" },
+            { i: "refresh" as const, t: "Возврат", d: "Если товар не пришёл" },
+          ].map((x) => (
+            <div key={x.t} className="card p-3">
+              <Icon name={x.i} size={18} className="text-brand-600" />
+              <div className="mt-1.5 text-[12.5px] font-bold">{x.t}</div>
+              <div className="text-[11.5px] text-ink-3">{x.d}</div>
+            </div>
+          ))}
+        </div>
       </div>
     );
   }
@@ -42,7 +58,7 @@ export default function CartPage() {
   return (
     <div className="container-page pt-5">
       <h1 className="font-extrabold text-[26px] tracking-[-.02em]">Корзина</h1>
-      <p className="text-[13px] text-ink-2 mt-0.5">{cartListings.length} товар(а) · деньги защищены Playerok</p>
+      <p className="text-[13px] text-ink-2 mt-0.5">{`${cartListings.length} ${cartListings.length === 1 ? "товар" : cartListings.length < 5 ? "товара" : "товаров"} · деньги защищены Playerok`}</p>
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-6 mt-4 items-start">
         <div className="card divide-y divide-line">

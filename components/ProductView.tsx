@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Listing, SELLER_BY_SLUG, formatNumber, formatPrice, listingHref, reviewsFor, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 import { findPromo, promoDiscount, useStore } from "@/lib/store";
-import { ProductImage } from "./ListingCard";
+import { ListingCard, ProductImage } from "./ListingCard";
 
 const PAYMENTS = [
   { id: "sbp", label: "СБП", hint: "по номеру телефона" },
@@ -447,16 +447,31 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
         </aside>
       </div>
 
-      <section className="mt-10">
+      {/* Sticky purchase bar on mobile */}
+      <div className="fixed bottom-[calc(60px+env(safe-area-inset-bottom))] left-0 right-0 z-30 border-t border-line bg-white/97 px-3 py-2 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 shrink-0">
+            <div className="text-[10px] uppercase font-bold text-ink-3">Цена</div>
+            <div className="text-[17px] font-extrabold leading-none">{formatPrice(total)}</div>
+          </div>
+          <button
+            onClick={() => toggleFavorite(listing.slug)}
+            aria-label="В избранное"
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line ${isFavorite(listing.slug) ? "text-bad" : "text-ink-2"}`}
+          >
+            <Icon name={isFavorite(listing.slug) ? "heart-filled" : "heart"} size={18} />
+          </button>
+          <button onClick={() => addToCart(listing.slug, qty)} className="btn btn-ghost h-10 shrink-0 px-3 text-[12.5px]">
+            <Icon name="cards" size={16} />
+          </button>
+          <button onClick={buy} className="btn btn-primary h-10 flex-1 text-[13.5px]">Купить сейчас</button>
+        </div>
+      </div>
+
+      <section className="mt-10 pb-16 lg:pb-0">
         <h2 className="font-extrabold text-[19px] mb-3">Похожие товары</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-6">
-          {related.slice(0, 4).map((r) => (
-            <Link key={r.slug} href={listingHref(r)} className="group">
-              <ProductImage listing={r} className="w-full" />
-              <div className="mt-2 font-extrabold text-[15px]">{formatPrice(r.price)}</div>
-              <div className="text-[12.5px] text-ink line-clamp-2 group-hover:text-brand-600">{r.title}</div>
-            </Link>
-          ))}
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-6 lg:grid-cols-4">
+          {related.slice(0, 8).map((r) => <ListingCard key={r.slug} listing={r} />)}
         </div>
       </section>
     </div>

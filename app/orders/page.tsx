@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useStore, Order } from "@/lib/store";
+import { useSession } from "@/lib/session";
+import { api, type ServerOrder } from "@/lib/api";
 import { Bubble } from "@/components/Bubble";
 import { formatPrice } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
@@ -17,8 +19,101 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   cancelled: { label: "Отменён", cls: "bg-[#FDEFF3] text-bad" },
 };
 
+const SERVER_STATUS: Record<string, { label: string; tone: string }> = {
+  paid: { label: "Оплачен · в эскроу", tone: "bg-amber-100 text-amber-800" },
+  delivered: { label: "Выдан · ждёт подтверждения", tone: "bg-blue-100 text-blue-800" },
+  completed: { label: "Завершён", tone: "bg-[#E8F7EE] text-good" },
+  cancelled: { label: "Отменён", tone: "bg-soft text-ink-2" },
+  refunded: { label: "Возврат средств", tone: "bg-soft text-ink-2" },
+  disputed: { label: "Спор открыт", tone: "bg-red-100 text-bad" },
+  pending_payment: { label: "Ожидает оплаты", tone: "bg-soft text-ink-2" },
+};
+
+function ServerOrderCard({ order, onChange }: { order: ServerOrder; onChange: () => void }) {
+  const { pushToast } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [showDispute, setShowDispute] = useState(false);
+  const st = SERVER_STATUS[order.status] ?? { label: order.status, tone: "bg-soft text-ink-2" };
+
+  const act = async (action: "complete" | "refund" | "dispute" | "deliver") => {
+    setBusy(true);
+    const res = await api.orderAction(order.id, action, reason);
+    setBusy(false);
+    if (!res.ok) return pushToast(res.error, "err");
+    pushToast(
+      action === "complete"
+        ? "Получение подтверждено, деньги переведены продавцу"
+        : action === "refund"
+          ? "Заказ отменён, средства возвращены на баланс"
+          : action === "dispute"
+            ? "Спор открыт, деньги остаются в эскроу"
+            : "Товар отмечен как выданный"
+    );
+    setShowDispute(false);
+    setReason("");
+    onChange();
+  };
+
+  return (
+    <div className="card p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-mono text-[11.5px] text-ink-3">{order.id}</span>
+        <span className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold ${st.tone}`}>{st.label}</span>
+        <span className="ml-auto text-[13px] font-extrabold">{formatPrice(order.amount)}</span>
+      </div>
+      <div className="mt-2 space-y-1">
+        {order.items.map((i) => (
+          <div key={i.listingId} className="text-[12.5px]">
+            <span className="font-semibold">{i.title}</span> <span className="text-ink-3">× {i.qty}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 text-[11px] text-ink-3">
+        Комиссия площадки {formatPrice(order.commission)} · продавцу {formatPrice(order.payout)} · {new Date(order.createdAt).toLocaleString("ru-RU")}
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        {(order.status === "paid" || order.status === "delivered") && (
+          <button disabled={busy} onClick={() => void act("complete")} className="btn btn-primary h-8 px-3 text-[11.5px] disabled:opacity-60">
+            Подтвердить получение
+          </button>
+        )}
+        {order.status === "paid" && (
+          <button disabled={busy} onClick={() => void act("refund")} className="btn btn-outline h-8 px-3 text-[11.5px] disabled:opacity-60">
+            Отменить и вернуть деньги
+          </button>
+        )}
+        {(order.status === "paid" || order.status === "delivered") && !showDispute && (
+          <button onClick={() => setShowDispute(true)} className="btn btn-ghost h-8 px-3 text-[11.5px] text-bad">
+            Открыть спор
+          </button>
+        )}
+      </div>
+
+      {showDispute && (
+        <div className="mt-2 rounded-xl border border-line p-2.5">
+          <textarea
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            placeholder="Опишите проблему: что не пришло, что не так с товаром…"
+            className="h-20 w-full rounded-lg border border-line p-2 text-[12px] outline-none focus:border-brand-400"
+          />
+          <div className="mt-1.5 flex gap-1.5">
+            <button disabled={busy || reason.trim().length < 10} onClick={() => void act("dispute")} className="btn btn-primary h-8 px-3 text-[11.5px] disabled:opacity-60">
+              Отправить в модерацию
+            </button>
+            <button onClick={() => setShowDispute(false)} className="btn btn-ghost h-8 px-3 text-[11.5px]">Отмена</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function OrdersPage() {
-  const { ready, state } = useStore();
+  const { ready, state, pushToast } = useStore();
+  const session = useSession();
   const [filter, setFilter] = useState<"all" | "active" | "done">("all");
   const [open, setOpen] = useState<string | null>(null);
 
@@ -73,7 +168,7 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
 
   return (
     <div className="card overflow-hidden">
-      <button onClick={onToggle} className="w-full p-4 flex items-center gap-3 text-left hover:bg-soft/60">
+      <button onClick={onToggle} className="flex w-full items-center gap-2.5 p-3 text-left hover:bg-soft/60 sm:gap-3 sm:p-4">
         <div className="flex -space-x-2 shrink-0">
           {order.items.slice(0, 3).map((it) => {
             const l = LISTING_BY_SLUG[it.slug];
@@ -97,7 +192,7 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
       </button>
 
       {open && (
-        <div className="border-t border-line p-4 grid lg:grid-cols-[1fr_360px] gap-4">
+        <div className="grid gap-4 border-t border-line p-3 sm:p-4 lg:grid-cols-[1fr_360px]">
           <div>
             <div className="font-bold text-[13px] mb-2">Состав заказа</div>
             <div className="divide-y divide-line">
@@ -168,7 +263,7 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
             </div>
           </div>
 
-          <div className="rounded-xl border border-line flex flex-col overflow-hidden h-[360px]">
+          <div className="flex h-[380px] flex-col overflow-hidden rounded-xl border border-line">
             <div className="px-3 py-2 border-b border-line flex items-center gap-2 bg-soft">
               <span className="w-2 h-2 rounded-full bg-good" />
               <span className="text-[12.5px] font-bold">Чат с продавцом {order.items[0]?.sellerSlug}</span>

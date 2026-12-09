@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { APP_BY_SLUG, LISTING_BY_SLUG, formatPrice, listingHref, SELLER_BY_SLUG } from "@/lib/catalog";
 import { BrandMark, Icon, Stars } from "@/lib/icons";
 import { useStore } from "@/lib/store";
+import { useSession } from "@/lib/session";
+import { api } from "@/lib/api";
 import { ProductImage } from "./ListingCard";
 
 /**
@@ -35,13 +37,16 @@ export function BuySheet({ slug, children }: { slug: string; children: React.Rea
 }
 
 function Sheet({ slug, onClose }: { slug: string; onClose: () => void }) {
-  const { addToCart, placeOrder, state, pushToast, login } = useStore();
+  const { addToCart, placeOrder, state, pushToast } = useStore();
+  const session = useSession();
   const listing = useListing(slug);
   const [qty, setQty] = useState(1);
   const [method, setMethod] = useState(0);
   const [region, setRegion] = useState(0);
   const [nick, setNick] = useState("");
   const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [serverError, setServerError] = useState<string | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -63,17 +68,37 @@ function Sheet({ slug, onClose }: { slug: string; onClose: () => void }) {
   const variants = app?.quantities?.length ? app.quantities : [listing.attributes.find((a) => /количеств/i.test(a.label))?.value ?? app?.unit ?? "1 шт."];
   const regions = listing.region === "Любой регион" ? ["Global", "RU", "EU"] : [listing.region, "Global"];
 
-  const buy = () => {
+  /**
+   * Покупка проходит через сервер: проверка остатков, баланса, идемпотентности
+   * и удержание средств в эскроу. Локальный заказ создаётся только после успеха.
+   */
+  const buy = async () => {
+    setServerError(null);
     if (listing.delivery === "manual" && !nick.trim()) {
       pushToast("Укажите игровой ник или ID для выдачи", "err");
       return;
     }
-    if (!state.user) {
+    if (!session.serverUser) {
       pushToast("Войдите, чтобы оформить заказ", "err");
       return;
     }
-    const order = placeOrder([{ slug: listing.slug, qty }], method === 0 ? "СБП" : method === 1 ? "Банковская карта" : "Баланс Playerok");
-    if (order) setDone(order.number);
+    const methodLabel = method === 0 ? "СБП" : method === 1 ? "Банковская карта" : "Баланс Playerok";
+    setBusy(true);
+    const res = await api.createOrder({
+      slug: listing.slug,
+      qty,
+      method: methodLabel,
+      idempotencyKey: `${listing.slug}:${qty}:${session.serverUser.id}:${Math.floor(Date.now() / 60000)}`,
+    });
+    setBusy(false);
+    if (!res.ok) {
+      setServerError(res.error);
+      pushToast(res.error, "err");
+      return;
+    }
+    const order = placeOrder([{ slug: listing.slug, qty }], methodLabel);
+    await session.refresh();
+    setDone(order?.number ?? res.data.order.id);
   };
 
   return (
@@ -199,14 +224,20 @@ function Sheet({ slug, onClose }: { slug: string; onClose: () => void }) {
               </div>
             </div>
 
-            {!state.user && (
-              <button onClick={() => login("Гость", "guest@playerok.demo")} className="mt-2 w-full text-center text-[11.5px] font-semibold text-brand-600">
-                Нет аккаунта? Войти в демо-профиль
-              </button>
+            {serverError && (
+              <div className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-[11.5px] text-red-700">
+                {serverError}
+                <Link href="/wallet" onClick={onClose} className="ml-1 font-bold underline">Пополнить</Link>
+              </div>
             )}
-
-            <button onClick={buy} className="btn btn-primary mt-3 h-12 w-full text-[14px]">
-              Купить за {formatPrice(total)}
+            {!session.serverUser && (
+              <div className="mt-3 rounded-lg bg-soft px-3 py-2 text-[11.5px] text-ink-2">
+                Для покупки нужен аккаунт:{" "}
+                <Link href="/auth" onClick={onClose} className="font-bold text-brand-600 underline">войти</Link>.
+              </div>
+            )}
+            <button onClick={() => void buy()} disabled={busy} className="btn btn-primary mt-3 h-12 w-full text-[14px] disabled:opacity-60">
+              {busy ? "Оформляем заказ…" : <>Купить за {formatPrice(total)}</>}
             </button>
             <div className="mt-2 flex items-center justify-center gap-3 text-[10.5px] text-ink-3">
               <span className="inline-flex items-center gap-1"><Icon name="shield" size={12} className="text-good" /> Гарантия Playerok</span>

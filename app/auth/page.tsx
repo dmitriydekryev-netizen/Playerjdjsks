@@ -4,10 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
+import { useSession } from "@/lib/session";
 import { Icon } from "@/lib/icons";
 
 export default function AuthPage() {
   const { login, pushToast, state, ready } = useStore();
+  const session = useSession();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const [mode, setMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
@@ -18,14 +22,31 @@ export default function AuthPage() {
   const strength = password.length === 0 ? 0 : Math.min(4, Math.floor(password.length / 3) + (/\d/.test(password) ? 1 : 0) + (/[A-ZА-Я]/.test(password) ? 1 : 0));
   const router = useRouter();
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.includes("@")) return pushToast("Введите корректный e-mail", "err");
-    if (password.length < 6) return pushToast("Пароль должен быть не короче 6 символов", "err");
-    if (mode === "register" && !name.trim()) return pushToast("Введите никнейм", "err");
+    setError("");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email.trim())) return pushToast("Введите корректный e-mail", "err");
+    if (password.length < 8) return pushToast("Пароль должен быть не короче 8 символов", "err");
+    if (mode === "register" && name.trim().length < 2) return pushToast("Введите никнейм (минимум 2 символа)", "err");
     if (!agree) return pushToast("Примите условия использования", "err");
-    login(mode === "register" ? name.trim() : name.trim() || email.split("@")[0], email);
+
+    setBusy(true);
+    const nick = name.trim() || email.split("@")[0];
+    const res =
+      mode === "register" ? await session.register(nick, email.trim(), password) : await session.login(email.trim(), password);
+    setBusy(false);
+
+    if (!res.ok) {
+      // сервер недоступен без БД? показываем точную причину, локальный вход не подменяет реальный
+      setError(res.error || "Не удалось выполнить вход");
+      pushToast(res.error || "Не удалось выполнить вход", "err");
+      return;
+    }
+    login(nick, email.trim());
+    if (remember) localStorage.setItem("playerok-last-email", email.trim());
+    pushToast(mode === "register" ? `Добро пожаловать, ${nick}!` : `С возвращением, ${session.serverUser?.name ?? nick}!`);
     router.push("/profile");
+    router.refresh();
   };
 
   if (!ready) {
@@ -137,8 +158,11 @@ export default function AuthPage() {
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="accent-brand-500 w-4 h-4 mt-0.5" />
               <span>Я принимаю <Link href="/agreement" className="text-brand-600">пользовательское соглашение</Link> и <Link href="/privacy" className="text-brand-600">политику конфиденциальности</Link></span>
             </label>
-            <button type="submit" className="btn btn-primary w-full h-11 text-[14px]">
-              {mode === "register" ? "Зарегистрироваться" : "Войти"}
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-[12px] text-bad">{error}</div>
+            )}
+            <button type="submit" disabled={busy} className="btn btn-primary h-11 w-full text-[14px] disabled:opacity-60">
+              {busy ? "Проверяем…" : mode === "register" ? "Зарегистрироваться" : "Войти"}
             </button>
           </form>
 
@@ -148,24 +172,19 @@ export default function AuthPage() {
             <span className="flex-1 h-px bg-line" />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            {[{ l: "Telegram", c: "#2AABEE" }, { l: "VK", c: "#0077FF" }].map((p) => (
+            {[{ l: "Telegram", c: "#2AABEE", id: "telegram" }, { l: "VK", c: "#0077FF", id: "vk" }].map((p) => (
               <button
                 key={p.l}
-                onClick={() => { login(p.l === "Telegram" ? "player_" + Math.floor(Math.random() * 900 + 100) : "vk_user", `${p.l.toLowerCase()}@playerok.demo`); router.push("/profile"); }}
+                type="button"
+                onClick={() => pushToast(`Вход через ${p.l} подключается по OAuth-ключам провайдера`, "info")}
                 className="btn btn-outline h-10 text-[13px]"
               >
                 <span className="w-4 h-4 rounded-full" style={{ background: p.c }} /> {p.l}
               </button>
             ))}
           </div>
-          <button
-            onClick={() => { login("Гость", "guest@playerok.demo"); router.push("/profile"); }}
-            className="btn btn-light-blue mt-2 h-10 w-full text-[12.5px]"
-          >
-            Войти в демо-аккаунт без регистрации
-          </button>
           <p className="mt-3 text-center text-[11px] text-ink-3">
-            Демо-режим: данные хранятся локально в вашем браузере и не покидают устройство.
+            Пароль и сессия хранятся только на сервере (httpOnly-cookie), локальные данные корзины и избранного не покидают устройство.
           </p>
         </div>
       </div>

@@ -570,3 +570,9 @@ export function resolveListing(slug: string): Listing | undefined {
 export function allListings(): Listing[] {
   return CUSTOM_REGISTRY.length ? [...CUSTOM_REGISTRY, ...LISTINGS] : LISTINGS;
 }
+
+/** Оценка количества товаров по направлению (детерминированная, для витрин). */
+export function listeningCount(appSlug: string): number {
+  const n = appSlug.split("").reduce((a, c) => a + c.charCodeAt(0), 0);
+  return 120 + (n % 40) * 37;
+}
