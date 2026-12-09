@@ -21,6 +21,8 @@ export const metadata: Metadata = {
     description: "Гарантия сделки, автовыдача 24/7, тысячи проверенных продавцов.",
     type: "website",
     locale: "ru_RU",
+    siteName: "Playerok",
+    images: [{ url: "/img/hero-apps.jpg", width: 1200, height: 630, alt: "Playerok" }],
   },
 };
 

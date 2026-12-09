@@ -274,7 +274,7 @@ const TITLES: Record<string, string[]> = {
 const QUANTITIES: Record<string, string[]> = {
   coins: ["500", "800", "1 000", "1 600", "2 400", "3 200", "5 000", "12 500"],
   donate: ["100", "250", "500", "1 000", "2 500", "5 000"],
-  accounts: ["10 уровня", "20 уровня", "Premium", "Max", "с 20 героями", "с редкими скинами"],
+  accounts: ["10 уровня", "20 уровня", "Premium", "Max", "Pro", "Business"],
   items: ["Легендарный скин", "Эпический предмет", "Набор косметики", "Коллекционный предмет", "Арканный скин"],
   keys: ["Steam", "Epic Games", "Xbox", "PlayStation", "GOG"],
   subscriptions: ["1 месяц", "3 месяца", "6 месяцев", "12 месяцев", "Plus", "Pro"],
