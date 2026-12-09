@@ -5,6 +5,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { MobileNav } from "@/components/MobileNav";
 import { Toasts } from "@/components/Toasts";
+import { CookieBanner } from "@/components/CookieBanner";
+import { SupportButton } from "@/components/SupportButton";
 
 export const metadata: Metadata = {
   title: {
@@ -46,6 +48,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Footer />
           <MobileNav />
           <Toasts />
+          <CookieBanner />
+          <SupportButton />
         </StoreProvider>
       </body>
     </html>

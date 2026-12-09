@@ -7,8 +7,15 @@ import { Icon, Stars } from "@/lib/icons";
 export const revalidate = 60;
 
 export default function HomePage() {
-  const discount = [...LISTINGS].filter((l) => l.discount >= 20).sort((a, b) => b.discount - a.discount).slice(0, 8);
-  const bestsellers = [...LISTINGS].sort((a, b) => b.reviews - a.reviews).slice(0, 8);
+  const POPULAR_APPS = new Set(APPS.filter((a) => a.popular).map((a) => a.slug));
+  const discount = [...LISTINGS]
+    .filter((l) => l.discount >= 20 && POPULAR_APPS.has(l.appSlug) && l.price >= 99)
+    .sort((a, b) => b.discount - a.discount)
+    .slice(0, 8);
+  const bestsellers = [...LISTINGS]
+    .filter((l) => POPULAR_APPS.has(l.appSlug))
+    .sort((a, b) => b.popularity - a.popularity)
+    .slice(0, 8);
   const fresh = [...LISTINGS].sort((a, b) => b.createdAt - a.createdAt).slice(0, 8);
   const cheap = [...LISTINGS].sort((a, b) => a.price - b.price).slice(0, 8);
 

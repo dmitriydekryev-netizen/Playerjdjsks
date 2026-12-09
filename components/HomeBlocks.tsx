@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { APPS, AppItem, CATEGORIES, Listing, formatPrice, appHref, listingHref } from "@/lib/catalog";
+import { APPS, AppItem, CATEGORIES, LISTINGS, Listing, formatPrice, appHref, listingHref } from "@/lib/catalog";
 import { Icon, Logo } from "@/lib/icons";
 import { AppTile, ListingCard } from "./ListingCard";
 import { useStore } from "@/lib/store";
@@ -134,17 +135,28 @@ const CURRENCIES = [
 
 export function TopUpWidget() {
   const { addToCart, pushToast } = useStore();
+  const router = useRouter();
   const [tab, setTab] = useState(0);
   const [amount, setAmount] = useState(1000);
   const [login, setLogin] = useState("");
-  const [promo, setPromo] = useState("");
   const [applied, setApplied] = useState(false);
 
-  const commission = 0.05;
+  const commission = applied ? 0 : 0.05;
   const total = Math.round(amount * (1 + commission));
   const tokens = Math.round(total * 0.2);
 
   const apps = TOPUP_TABS.map((name) => APPS.find((a) => a.name === name) || APPS[0]);
+
+  const pay = () => {
+    const app = apps[tab];
+    const listing =
+      LISTINGS.find((l) => l.appSlug === app.slug && l.categorySlug === "top-up") ??
+      LISTINGS.find((l) => l.appSlug === app.slug) ??
+      LISTINGS[0];
+    if (login.trim()) localStorage.setItem("playerok-topup-login", login.trim());
+    addToCart(listing.slug);
+    router.push("/checkout");
+  };
 
   return (
     <section className="mt-6 rounded-[22px] bg-soft border border-line p-3 sm:p-4">
@@ -177,7 +189,7 @@ export function TopUpWidget() {
                 <span className="bg-[#E8F1FF] text-brand-600 text-[11px] font-extrabold px-1.5 py-0.5 rounded-md">5%</span>
               </div>
               <button
-                onClick={() => pushToast("Промокод применён: −5% к комиссии")}
+                onClick={() => { setApplied(true); pushToast("Промокод применён: комиссия 0%"); }}
                 className="mt-1 text-[12px] font-semibold text-brand-600 inline-flex items-center gap-1 hover:underline"
               >
                 Ввести промокод <Icon name="chevron-right" size={12} />
@@ -223,13 +235,8 @@ export function TopUpWidget() {
               </div>
 
               <button
-                onClick={() => {
-                  const target = APPS.find((a) => a.name === TOPUP_TABS[tab]);
-                  const listing = target ? undefined : undefined;
-                  pushToast(`Заказ на ${TOPUP_TABS[tab]} на ${formatPrice(total)} создан`);
-                  if (applied) setPromo("");
-                }}
-                className="h-12 px-5 rounded-xl bg-[#BBD4FF] hover:bg-brand-500 hover:text-white transition text-white font-bold text-[14px] whitespace-nowrap"
+                onClick={pay}
+                className="h-12 px-5 rounded-xl bg-brand-500 hover:bg-brand-600 transition text-white font-bold text-[14px] whitespace-nowrap"
               >
                 Оплатить {formatPrice(total)}
               </button>
@@ -245,13 +252,6 @@ export function TopUpWidget() {
           </div>
         </div>
       </div>
-
-      {promo && !applied && (
-        <div className="mt-3 flex gap-2 max-w-[360px]">
-          <input value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Промокод" className="h-10 flex-1 rounded-xl border border-line px-3 text-[13px] outline-none" />
-          <button onClick={() => setApplied(true)} className="btn btn-primary h-10 px-4 text-[13px]">Применить</button>
-        </div>
-      )}
     </section>
   );
 }

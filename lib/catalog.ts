@@ -226,9 +226,9 @@ function roundPrice(n: number): number {
 const TITLES: Record<string, string[]> = {
   coins: ["{n} {u} | АВТОВЫДАЧА 24/7", "Пополнение {n} {u} | Любой регион", "⭐ {n} {u} | Мгновенная выдача без входа", "{n} {u} по лучшей цене 💎", "Пакет {n} {u} | Автовыдача за 1 минуту", "💚 {n} {u} 🔥 ФИНАЛЬНАЯ РАСПРОДАЖА ⚡"],
   donate: ["Донат {n} {u} | Без входа в аккаунт", "Пополнение {n} {u} 🔥 Быстрая выдача", "⭐ {n} {u} по низкой цене | 24/7", "Пакет {n} {u} + бонус", "{n} {u} | Официальное пополнение", "🟡 {n} {u} | БЕЗ ПАРОЛЯ | ЛЮБОЙ РЕГИОН"],
-  accounts: ["Аккаунт с {n} | Полный доступ", "Аккаунт {app} | {n}", "Аккаунт на выбор | Смена почты", "⭐ Аккаунт с редкими скинами | {n}", "Прокачанный аккаунт | Гарантия 30 дней"],
+  accounts: ["Аккаунт {n} | Полный доступ", "Аккаунт {app} | {n}", "Аккаунт на выбор | Смена почты", "⭐ Аккаунт с редкими скинами | {n}", "Прокачанный аккаунт | Гарантия 30 дней"],
   items: ["Предмет: {n} | Передача в подарок", "Скин {n} | Быстрая отправка", "{n} — редкий предмет", "Подарок {n} на ваш аккаунт", "{n} | Трейд без бана"],
-  keys: ["Ключ активации {app} | Global", "Лицензия {app} для {n}", "Ключ {app} STEAM ✅", "{app} | Ключ для активации", "Официальный ключ {app} + инструкция"],
+  keys: ["Ключ активации {app} | Global", "Лицензия {app} | {n}", "Ключ {app} STEAM ✅", "{app} | Ключ для активации", "Официальный ключ {app} + инструкция"],
   subscriptions: ["Подписка {app} {n} | Без пароля", "{app} {n} | Автовыдача", "⭐ {app} {n} | Официально", "Подписка {app} {n} на ваш аккаунт", "{app} {n} | Выгодно"],
   "top-up": ["Пополнение {app} на {n} | Статус мгновенно", "Зачисление {n} по логину", "Автопополнение {n} 🔥", "Баланс {app} {n} | Комиссия 0%", "Пополнение {n} любой регион"],
   services: ["Услуга: {n} | Быстро и качественно", "{n} под ключ", "Настройка {n} | Опыт 5+ лет", "{n} | Гарантия результата", "Персональная услуга: {n}"],
@@ -248,7 +248,7 @@ const TITLES: Record<string, string[]> = {
 const QUANTITIES: Record<string, string[]> = {
   coins: ["500", "800", "1 000", "1 600", "2 400", "3 200", "5 000", "12 500"],
   donate: ["100", "250", "500", "1 000", "2 500", "5 000"],
-  accounts: ["10 уровня", "20 уровня", "с 5 скинами", "с 20 героями", "премиум", "с руной"],
+  accounts: ["10 уровня", "20 уровня", "5 скинами", "20 героями", "Premium", "рунной"],
   items: ["легендарный", "редкий", "эпический", "коллекционный", "арканный"],
   keys: ["Steam", "Epic Games", "Xbox", "PlayStation", "GOG"],
   subscriptions: ["1 месяц", "3 месяца", "6 месяцев", "12 месяцев", "Plus", "Pro"],
@@ -271,7 +271,7 @@ const QUANTITIES: Record<string, string[]> = {
 // Approximate market price per unit in RUB, used to keep generated prices plausible.
 const UNIT_PRICE: Record<string, number> = {
   roblox: 0.55, fortnite: 0.82, "brawl-stars": 4.6, "clash-royale": 4.6, "clash-of-clans": 4.4,
-  "standoff-2": 0.12, "pubg-mobile": 1.15, "genshin-impact": 1.9, valorant: 0.55, "gta-5-online": 0.012,
+  "standoff-2": 0.12, "pubg-mobile": 1.15, "genshin-impact": 1.9, valorant: 0.55, "gta-5-online": 0.045,
   telegram: 0.055, steam: 1.03, playstation: 1.1, xbox: 1.1, apple: 1.2, tiktok: 0.03, youtube: 0.03,
   "free-fire": 0.09, "mobile-legends": 0.16, "call-of-duty-mobile": 0.12, "arena-breakout": 0.09,
   "mortal-kombat-mobile": 0.06, "ox-island": 0.5, "tanki-pc": 0.8, "world-of-tanks-mobile": 0.8,
@@ -334,8 +334,8 @@ function makeListings(): Listing[] {
         const discountPct = hasDiscount ? Math.round(8 + r5 * 47) : 0;
         const oldPrice = hasDiscount ? Math.round((price / (1 - discountPct / 100)) / 10) * 10 - 1 : undefined;
         const seller = SELLERS[Math.floor(hash(key + "s") * SELLERS.length)];
-        const reviewsCount = Math.round(20 + hash(key + "rv") * 40000);
-        const rating = Math.min(5, 4.5 + Math.round(hash(key + "rt") * 5) / 10);
+        const reviewsCount = seller.reviews + Math.round(hash(key + "rv") * 2400);
+        const rating = seller.rating;
         const title = titleTpl.replace("{n}", qty).replace("{app}", app.name).replace("{u}", app.unit ?? "единиц");
         const platform = app.platforms.length ? app.platforms[Math.floor(hash(key + "p") * app.platforms.length)] : "All";
         const region = REGIONS[Math.floor(hash(key + "rg") * REGIONS.length)];
