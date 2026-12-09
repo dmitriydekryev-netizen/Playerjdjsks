@@ -222,6 +222,7 @@ async function readRaw(): Promise<DB> {
     if (!json.result) return structuredClone(EMPTY);
     return JSON.parse(json.result) as DB;
   }
+  if (isServerless) return memoryGet();
   try {
     const raw = await fs.readFile(DATA_FILE, "utf8");
     return JSON.parse(raw) as DB;
@@ -237,10 +238,37 @@ function storageUnavailable(): never {
   );
 }
 
-const isServerlessReadOnly = Boolean(process.env.VERCEL) && !(upstashUrl && upstashToken);
+/**
+ * Serverless без внешней БД: файловая система только для чтения, поэтому
+ * держим состояние в памяти процесса (globalThis — переживает переиспользование
+ * инстанса). Данные недолговечны: это демо-режим, для продакшена нужен Upstash.
+ */
+const isServerless = Boolean(process.env.VERCEL) && !(upstashUrl && upstashToken);
+const memory = globalThis as unknown as { __playerokMemDb?: string; __playerokMemWarned?: boolean };
+export const volatileStorage = isServerless;
+
+function memoryGet(): DB {
+  if (!memory.__playerokMemDb) return structuredClone(EMPTY);
+  try {
+    return JSON.parse(memory.__playerokMemDb) as DB;
+  } catch {
+    return structuredClone(EMPTY);
+  }
+}
+
+function memorySet(db: DB) {
+  memory.__playerokMemDb = JSON.stringify(db);
+}
 
 async function writeRaw(db: DB): Promise<void> {
-  if (isServerlessReadOnly) storageUnavailable();
+  if (isServerless) {
+    if (!memory.__playerokMemWarned) {
+      memory.__playerokMemWarned = true;
+      console.warn("[playerok] Демо-хранилище в памяти: задайте UPSTASH_REDIS_REST_URL/_TOKEN для постоянных данных.");
+    }
+    memorySet(db);
+    return;
+  }
   if (upstashUrl && upstashToken) {
     const res = await fetch(`${upstashUrl}/set/${encodeURIComponent(KEY)}`, {
       method: "POST",

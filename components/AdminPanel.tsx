@@ -169,6 +169,9 @@ export default function AdminPanel() {
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-[22px] font-extrabold tracking-[-.02em] sm:text-[26px]">Админ-панель</h1>
         <span className="rounded-md bg-soft px-2 py-1 text-[11px] font-bold text-ink-2">server-enforced</span>
+        <Link href="/admin/setup" className="text-[11.5px] font-semibold text-brand-600 hover:underline">
+          Первичная настройка
+        </Link>
         <button onClick={() => void load()} className="btn btn-outline ml-auto h-9 px-3 text-[12px]">
           <Icon name="refresh" size={14} /> Обновить
         </button>
