@@ -21,7 +21,7 @@ export default function GamesPage() {
           </div>
           <div className="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-9 gap-y-4 gap-x-2">
             {g.items.map((a) => (
-              <AppTile key={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={72} />
+              <AppTile key={a.slug} slug={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={72} />
             ))}
           </div>
         </section>

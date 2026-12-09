@@ -93,7 +93,7 @@ export default function SellerPage() {
                       onClick={() => setAppSlug(a.slug)}
                       className={`flex flex-col items-center gap-1.5 rounded-xl border p-2 ${appSlug === a.slug ? "border-brand-500 bg-brand-50/50" : "border-line hover:bg-soft"}`}
                     >
-                      <Logo glyph={a.glyph} colors={a.colors} size={34} />
+                      <Logo slug={a.slug} glyph={a.glyph} colors={a.colors} size={34} />
                       <span className="text-[10.5px] font-semibold text-center leading-tight line-clamp-2">{a.name}</span>
                     </button>
                   ))}

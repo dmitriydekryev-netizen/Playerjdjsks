@@ -68,7 +68,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div className="flex gap-2 flex-wrap">
             {apps.slice(0, 10).map((a) => (
               <Link key={a.slug} href={appHref(a)} className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-1.5 hover:bg-soft">
-                <Logo glyph={a.glyph} colors={a.colors} size={26} />
+                <Logo slug={a.slug} glyph={a.glyph} colors={a.colors} size={26} />
                 <span className="text-[12.5px] font-semibold">{a.name}</span>
                 <Icon name="chevron-right" size={13} className="text-ink-3" />
               </Link>

@@ -50,7 +50,7 @@ export default function HomePage() {
         <SectionHead title="Игры" icon="grid" href="/games" count={games.length} />
         <div className="scroll-x hide-scrollbar pb-2">
           {games.map((a) => (
-            <AppTile key={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
+            <AppTile key={a.slug} slug={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
           ))}
         </div>
       </section>
@@ -59,7 +59,7 @@ export default function HomePage() {
         <SectionHead title="Мобильные игры" icon="bolt" href="/games#mobile" count={mobile.length} />
         <div className="scroll-x hide-scrollbar pb-2">
           {mobile.map((a) => (
-            <AppTile key={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
+            <AppTile key={a.slug} slug={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
           ))}
         </div>
       </section>
@@ -68,7 +68,7 @@ export default function HomePage() {
         <SectionHead title="Приложения" icon="grid" href="/games#apps" count={appsList.length} />
         <div className="scroll-x hide-scrollbar pb-2">
           {appsList.map((a) => (
-            <AppTile key={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
+            <AppTile key={a.slug} slug={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} size={76} />
           ))}
         </div>
       </section>

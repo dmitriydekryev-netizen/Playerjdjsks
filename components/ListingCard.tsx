@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { APP_BY_SLUG, Listing, formatNumber, formatPrice, listingHref } from "@/lib/catalog";
-import { Icon, Stars } from "@/lib/icons";
+import { BRAND_ICONS } from "@/lib/brandIcons";
+
+const BRAND_ICON_KEYS: Record<string, unknown> = BRAND_ICONS;
+import { BrandMark, Icon, Stars } from "@/lib/icons";
 import { useStore } from "@/lib/store";
 
 export function ProductImage({
@@ -44,12 +47,21 @@ export function ProductImage({
         style={{ background: "rgba(0,0,0,.9)" }}
       />
       <div className="absolute inset-0 flex items-center justify-center">
-        <span
-          className="font-black text-white/95 leading-none tracking-tighter select-none"
-          style={{ fontSize: glyph.length > 2 ? "26%" : glyph.length > 1 ? "34%" : "46%", textShadow: "0 6px 18px rgba(0,0,0,.25)" }}
-        >
-          {glyph}
-        </span>
+        {app && listing.appSlug in BRAND_ICON_KEYS ? (
+          <BrandMark
+            slug={listing.appSlug}
+            size={big ? 132 : 76}
+            color="rgba(255,255,255,.96)"
+            className="drop-shadow-[0_10px_24px_rgba(0,0,0,.28)]"
+          />
+        ) : (
+          <span
+            className="font-black text-white/95 leading-none tracking-tighter select-none"
+            style={{ fontSize: glyph.length > 2 ? "26%" : glyph.length > 1 ? "34%" : "46%", textShadow: "0 6px 18px rgba(0,0,0,.25)" }}
+          >
+            {glyph}
+          </span>
+        )}
       </div>
       <div
         className="absolute inset-0"
@@ -166,7 +178,11 @@ export function AppTile({
           letterSpacing: "-1px",
         }}
       >
-        {glyph}
+        {slug && slug in BRAND_ICON_KEYS ? (
+          <BrandMark slug={slug} size={Math.round(size * 0.62)} />
+        ) : (
+          glyph
+        )}
       </span>
       <span className="text-[11px] sm:text-[12px] text-center leading-tight text-ink line-clamp-1 w-full">{name}</span>
     </Link>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { APPS, AppItem, CATEGORIES, LISTINGS, Listing, formatPrice, appHref, listingHref } from "@/lib/catalog";
-import { Icon, Logo } from "@/lib/icons";
+import { BrandMark, Icon, Logo } from "@/lib/icons";
 import { AppTile, ListingCard } from "./ListingCard";
 import { useStore } from "@/lib/store";
 
@@ -117,7 +117,7 @@ export function AppStrip() {
     <section className="mt-6">
       <div className="scroll-x hide-scrollbar pb-1">
         {popular.map((a) => (
-          <AppTile key={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} />
+          <AppTile key={a.slug} slug={a.slug} name={a.name} glyph={a.glyph} colors={a.colors} href={appHref(a)} />
         ))}
       </div>
     </section>
@@ -174,7 +174,7 @@ export function TopUpWidget() {
                   }`}
                   style={{ background: `linear-gradient(145deg, ${a.colors[0]}, ${a.colors[1]})` }}
                 >
-                  <span className="text-white font-black text-[13px]">{a.glyph}</span>
+                  <BrandMark slug={a.slug} size={20} />
                 </button>
               ))}
             </div>
@@ -388,7 +388,7 @@ export function AppCategoryBlock({ app }: { app: AppItem }) {
       <p className="text-[12px] text-ink-2 mb-1 leading-relaxed">
         {app.categories.slice(0, 2).map((c) => CATEGORIES.find((x) => x.slug === c)?.name).filter(Boolean).join(", ")}
       </p>
-      <AppTile name={app.name} glyph={app.glyph} colors={app.colors} href={appHref(app)} size={44} />
+      <AppTile slug={app.slug} name={app.name} glyph={app.glyph} colors={app.colors} href={appHref(app)} size={44} />
     </div>
   );
 }

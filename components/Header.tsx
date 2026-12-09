@@ -89,7 +89,7 @@ export function Header() {
                   <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">Игры и приложения</div>
                   {appHits.map((a) => (
                     <Link key={a.slug} href={appHref(a)} className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-soft">
-                      <Logo glyph={a.glyph} colors={a.colors} size={34} />
+                      <Logo slug={a.slug} glyph={a.glyph} colors={a.colors} size={34} />
                       <span className="text-[14px] font-medium">{a.name}</span>
                     </Link>
                   ))}
@@ -100,7 +100,7 @@ export function Header() {
                   <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-3">Товары</div>
                   {listingHits.map((l) => (
                     <Link key={l.slug} href={listingHref(l)} className="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-soft">
-                      <Logo glyph={l.appName[0]} colors={["#1a4ff0", "#5b8dff"]} size={34} />
+                      <Logo slug={l.appSlug} glyph={l.appName[0]} colors={["#1a4ff0", "#5b8dff"]} size={34} />
                       <span className="text-[13px] font-medium line-clamp-1 flex-1">{l.title}</span>
                       <span className="text-[13px] font-bold shrink-0">{formatPrice(l.price)}</span>
                     </Link>

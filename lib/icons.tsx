@@ -1,5 +1,6 @@
-// Tiny SVG icon system: UI icons + generated logos for games/apps.
+// Tiny SVG icon system: UI icons + real brand marks for games/apps.
 // All icons are inline SVG so the build has zero image dependencies.
+import { BRAND_ICONS } from "./brandIcons";
 
 export type IconName =
   | "search"
@@ -150,22 +151,63 @@ export function Stars({ value, size = 13 }: { value: number; size?: number }) {
 }
 
 /** Glossy app-style icon tile generated from a glyph + gradient. */
+export function BrandMark({
+  slug,
+  size = 64,
+  className = "",
+  color,
+}: {
+  slug: string;
+  size?: number;
+  className?: string;
+  color?: string;
+}) {
+  const icon = BRAND_ICONS[slug];
+  if (!icon) return null;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      style={{ flex: "none" }}
+      fill={color ?? "#fff"}
+    >
+      <path d={icon.path} />
+    </svg>
+  );
+}
+
+/** App / game avatar: brand gradient tile with the real logo on top. */
 export function Logo({
   glyph,
   colors,
   size = 64,
   radius,
   className = "",
+  slug,
+  variant = "tile",
 }: {
   glyph: string;
   colors: [string, string];
   size?: number;
   radius?: number;
   className?: string;
+  /** App slug: when the brand mark is known the real logo is rendered instead of a letter. */
+  slug?: string;
+  /** "tile" = rounded gradient square, "plain" = bare logo without background. */
+  variant?: "tile" | "plain";
 }) {
-  const id = `lg${glyph.replace(/[^a-zA-Z0-9]/g, "")}${colors[0].replace("#", "")}`;
+  const icon = slug ? BRAND_ICONS[slug] : undefined;
+  const id = `lg${(slug ?? glyph).replace(/[^a-zA-Z0-9]/g, "")}${colors[0].replace("#", "")}`;
   const r = radius ?? Math.round(size * 0.28);
   const fontSize = glyph.length > 2 ? size * 0.3 : glyph.length > 1 ? size * 0.36 : size * 0.46;
+
+  if (variant === "plain" && icon) {
+    return <BrandMark slug={slug!} size={size} className={className} color={colors[0]} />;
+  }
+
   return (
     <svg
       width={size}
@@ -187,19 +229,25 @@ export function Logo({
       </defs>
       <rect x="0" y="0" width="64" height="64" rx={(r / size) * 64} fill={`url(#${id})`} />
       <rect x="0" y="0" width="64" height="64" rx={(r / size) * 64} fill={`url(#${id}s)`} />
-      <text
-        x="32"
-        y="32"
-        dy="0.36em"
-        textAnchor="middle"
-        fontSize={fontSize * (64 / size)}
-        fontWeight="800"
-        fontFamily="Inter, Manrope, Arial, sans-serif"
-        fill="#fff"
-        letterSpacing="-1"
-      >
-        {glyph}
-      </text>
+      {icon ? (
+        <g transform="translate(14 14) scale(1.5)">
+          <path d={icon.path} fill="#fff" />
+        </g>
+      ) : (
+        <text
+          x="32"
+          y="32"
+          dy="0.36em"
+          textAnchor="middle"
+          fontSize={fontSize * (64 / size)}
+          fontWeight="800"
+          fontFamily="Inter, Manrope, Arial, sans-serif"
+          fill="#fff"
+          letterSpacing="-1"
+        >
+          {glyph}
+        </text>
+      )}
     </svg>
   );
 }

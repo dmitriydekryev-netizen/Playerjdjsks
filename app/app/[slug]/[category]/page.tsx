@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { APP_BY_SLUG, APPS, CATEGORY_ACCUSATIVE, LISTINGS, plural, categoriesForApp, listingsForApp, totalListingsForApp, formatNumber } from "@/lib/catalog";
 import { CatalogView } from "@/components/CatalogView";
-import { Icon, Logo } from "@/lib/icons";
+import { BrandMark, Icon, Logo } from "@/lib/icons";
 
 export function generateStaticParams() {
   return APPS.slice(0, 10).flatMap((a) =>
@@ -32,7 +32,7 @@ export default async function AppCategoryPage({ params }: { params: Promise<{ sl
       <div className="rounded-[22px] overflow-hidden mt-4 relative" style={{ background: `linear-gradient(120deg, ${app.colors[0]}, ${app.colors[1]})` }}>
         <div className="absolute inset-0 opacity-25" style={{ backgroundImage: "radial-gradient(circle at 85% 20%, #fff 0%, transparent 45%)" }} />
         <div className="relative p-5 sm:p-8 flex items-center gap-4 sm:gap-6">
-          <Logo glyph={app.glyph} colors={app.colors} size={84} className="ring-4 ring-white/30" />
+          <Logo slug={app.slug} glyph={app.glyph} colors={app.colors} size={84} className="ring-4 ring-white/30" />
           <div className="min-w-0 flex-1">
             <h1 className="text-white font-extrabold text-[24px] sm:text-[32px] tracking-[-.02em] leading-tight">{app.name}</h1>
             <p className="text-white/85 text-[12px] sm:text-[14px] mt-1">
@@ -76,7 +76,7 @@ export default async function AppCategoryPage({ params }: { params: Promise<{ sl
           {others.map((a) => (
             <Link key={a.slug} href={`/app/${a.slug}/${a.categories[0]}`} className="flex flex-col items-center gap-1.5 w-[84px] shrink-0 group">
               <span className="rounded-[18px] flex items-center justify-center text-white font-black shadow-sm group-hover:scale-105 transition" style={{ width: 64, height: 64, background: `linear-gradient(145deg, ${a.colors[0]}, ${a.colors[1]})`, fontSize: 24 }}>
-                {a.glyph}
+                <BrandMark slug={a.slug} size={18} color="#fff" />
               </span>
               <span className="text-[11px] text-center leading-tight line-clamp-1 w-full">{a.name}</span>
             </Link>
