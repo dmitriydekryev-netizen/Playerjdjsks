@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Реферальная программа — Playerok",
+  title: "Реферальная программа",
   description: "Приглашайте друзей и получайте 10% от их первой покупки.",
 };
 

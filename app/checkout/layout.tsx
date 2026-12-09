@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Оформление заказа — Playerok",
+  title: "Оформление заказа",
   description: "Оплатите заказ безопасно: карты, СБП, бонусные токены и промокоды.",
 };
 

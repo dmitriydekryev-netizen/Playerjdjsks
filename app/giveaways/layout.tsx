@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Розыгрыши — Playerok",
+  title: "Розыгрыши",
   description: "Бесплатные розыгрыши игровых товаров и токенов Playerok.",
 };
 

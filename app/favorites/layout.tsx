@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Избранное — Playerok",
+  title: "Избранное",
   description: "Товары, которые вы сохранили на Playerok.",
 };
 
