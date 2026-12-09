@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
+import { findPromo, promoDiscount, useStore } from "@/lib/store";
 import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
@@ -16,21 +16,27 @@ const METHODS = [
 ];
 
 export default function CheckoutPage() {
-  const { ready, cartListings, cartTotal, placeOrder, state, pushToast } = useStore();
+  const { ready, cartListings, cartTotal, placeOrder, state, pushToast, payFromBalance, applyPromo, clearPromo } = useStore();
   const [step, setStep] = useState(1);
   const [method, setMethod] = useState("sbp");
   const [processing, setProcessing] = useState(false);
   const [done, setDone] = useState<{ number: string; total: number } | null>(null);
   const [email, setEmail] = useState(state.user?.email ?? "");
-  const [promoApplied, setPromoApplied] = useState(false);
   const [promo, setPromo] = useState("");
+  const [address, setAddress] = useState("");
+  const [card, setCard] = useState({ number: "", exp: "", cvc: "" });
+  const [useTokens, setUseTokens] = useState(false);
+  const [promoError, setPromoError] = useState("");
   const router = useRouter();
 
   useEffect(() => {
     if (state.user?.email) setEmail(state.user.email);
   }, [state.user]);
 
-  const total = Math.max(1, cartTotal - (promoApplied ? 100 : 0));
+  const appliedPromo = state.promo ? findPromo(state.promo) : undefined;
+  const discount = promoDiscount(state.promo, cartTotal);
+  const tokenDiscount = useTokens ? Math.min(state.user?.tokens ?? 0, Math.round(cartTotal * 0.1)) : 0;
+  const total = Math.max(1, cartTotal - discount - tokenDiscount);
 
   if (!ready) return <div className="container-page py-20 text-center text-ink-3">Загрузка…</div>;
 
@@ -77,9 +83,29 @@ export default function CheckoutPage() {
       pushToast("Укажите e-mail для чека и связи", "err");
       return;
     }
+    if (method === "wallet" && (state.user?.balance ?? 0) < total) {
+      pushToast("Недостаточно средств на балансе — пополните кошелёк", "err");
+      return;
+    }
+    if (method === "card") {
+      const digits = card.number.replace(/\D/g, "");
+      if (digits.length < 16 || !/^\d{2}\/\d{2}$/.test(card.exp) || card.cvc.length < 3) {
+        pushToast("Проверьте данные карты: номер, срок MM/YY и CVC", "err");
+        return;
+      }
+    }
+    if (useTokens && !state.user) {
+      pushToast("Войдите, чтобы списать токены", "err");
+      return;
+    }
     setProcessing(true);
     setTimeout(() => {
-      const order = placeOrder(cartListings.map((c) => ({ slug: c.listing.slug, qty: c.qty })), METHODS.find((m) => m.id === method)?.label ?? "СБП");
+      if (method === "wallet") payFromBalance(total, `Оплата заказа`);
+      const order = placeOrder(
+        cartListings.map((c) => ({ slug: c.listing.slug, qty: c.qty })),
+        METHODS.find((m) => m.id === method)?.label ?? "СБП",
+        discount + tokenDiscount
+      );
       setProcessing(false);
       if (order) setDone({ number: order.number, total: order.total });
     }, 1200);
@@ -103,7 +129,7 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-3 grid sm:grid-cols-2 gap-2">
               <Field label="E-mail для чека" value={email} onChange={setEmail} placeholder="you@example.com" />
-              <Field label="Ваш игровой ник (необязательно)" value={state.user?.name ?? ""} onChange={() => {}} placeholder="nickname" />
+              <Field label="Игровой ник / ID (для выдачи)" value={address} onChange={setAddress} placeholder="nickname или 123456789" />
             </div>
             <p className="mt-2 text-[11.5px] text-ink-3">Сюда придёт чек и ссылка на заказ. Данные не передаются продавцу.</p>
           </div>
@@ -133,9 +159,29 @@ export default function CheckoutPage() {
             </div>
             {method === "card" && (
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <Field label="Номер карты" value="" onChange={() => {}} placeholder="0000 0000 0000 0000" wide />
-                <Field label="Срок" value="" onChange={() => {}} placeholder="MM/YY" />
-                <Field label="CVC" value="" onChange={() => {}} placeholder="•••" />
+                <Field
+                  label="Номер карты"
+                  value={card.number}
+                  onChange={(v) => setCard((c) => ({ ...c, number: v.replace(/[^\d ]/g, "").slice(0, 19) }))}
+                  placeholder="0000 0000 0000 0000"
+                  wide
+                />
+                <Field
+                  label="Срок"
+                  value={card.exp}
+                  onChange={(v) => {
+                    const d = v.replace(/\D/g, "").slice(0, 4);
+                    setCard((c) => ({ ...c, exp: d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d }));
+                  }}
+                  placeholder="MM/YY"
+                />
+                <Field label="CVC" value={card.cvc} onChange={(v) => setCard((c) => ({ ...c, cvc: v.replace(/\D/g, "").slice(0, 4) }))} placeholder="•••" />
+              </div>
+            )}
+            {method === "wallet" && (
+              <div className="mt-3 rounded-xl bg-soft p-3 text-[12px] text-ink-2">
+                Доступно на балансе: <b className="text-ink">{formatPrice(state.user?.balance ?? 0)}</b>
+                {state.user && state.user.balance >= total ? " — достаточно для оплаты" : " — пополните кошелёк"}
               </div>
             )}
             <div className="mt-3 flex items-center gap-1.5 text-[11.5px] text-ink-2">
@@ -165,12 +211,55 @@ export default function CheckoutPage() {
           <div className="mt-3 space-y-1.5 text-[13px]">
             <div className="flex justify-between"><span className="text-ink-2">Товары</span><span className="font-semibold">{formatPrice(cartTotal)}</span></div>
             <div className="flex justify-between"><span className="text-ink-2">Комиссия</span><span className="font-semibold text-good">0 ₽</span></div>
-            {promoApplied && <div className="flex justify-between"><span className="text-ink-2">Промокод</span><span className="font-semibold text-good">−100 ₽</span></div>}
+            {discount > 0 && (
+              <div className="flex justify-between">
+                <span className="text-ink-2">Промокод {appliedPromo?.code}</span>
+                <span className="font-semibold text-good">−{formatPrice(discount)}</span>
+              </div>
+            )}
+            {tokenDiscount > 0 && (
+              <div className="flex justify-between"><span className="text-ink-2">Токены</span><span className="font-semibold text-good">−{formatPrice(tokenDiscount)}</span></div>
+            )}
           </div>
-          <div className="flex gap-2 mt-3">
-            <input value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Промокод" className="h-9 flex-1 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400" />
-            <button onClick={() => { if (promo.trim().length >= 3) { setPromoApplied(true); pushToast("Промокод применён"); } else pushToast("Введите промокод", "err"); }} className="btn btn-outline h-9 px-3 text-[12px]">ОК</button>
+          {state.promo ? (
+            <div className="mt-3 flex items-center justify-between rounded-lg bg-[#E8F7EE] px-2.5 py-2 text-[11.5px] font-semibold text-good">
+              <span>Промокод {state.promo} · {appliedPromo?.note}</span>
+              <button onClick={() => { setPromo(""); setPromoError(""); clearPromo(); }} className="text-ink-3" aria-label="Отменить промокод">✕</button>
+            </div>
+          ) : (
+            <div className="flex gap-2 mt-3">
+              <input
+                value={promo}
+                onChange={(e) => { setPromo(e.target.value.toUpperCase()); setPromoError(""); }}
+                placeholder="Промокод"
+                className="h-9 flex-1 rounded-lg border border-line px-2.5 text-[12.5px] uppercase outline-none focus:border-brand-400"
+              />
+              <button
+                onClick={() => {
+                  const found = findPromo(promo);
+                  if (!found) { setPromoError("Промокод не найден"); return; }
+                  if (cartTotal < found.min) { setPromoError(`Действует от ${formatPrice(found.min)}`); return; }
+                  setPromoError("");
+                  applyPromo(promo);
+                }}
+                className="btn btn-outline h-9 px-3 text-[12px]"
+              >
+                ОК
+              </button>
+            </div>
+          )}
+          {promoError && <div className="mt-1.5 text-[11.5px] font-semibold text-bad">{promoError}</div>}
+          <div className="mt-2 text-[11px] text-ink-3">
+            Популярные: {["PLAYEROK", "WELCOME", "GAMEON"].map((c) => (
+              <button key={c} onClick={() => { setPromo(c); setPromoError(""); }} className="text-brand-600 font-semibold mr-1.5">{c}</button>
+            ))}
           </div>
+          {state.user && state.user.tokens > 0 && (
+            <label className="mt-2.5 flex items-center gap-2 text-[12px] font-medium cursor-pointer">
+              <input type="checkbox" checked={useTokens} onChange={(e) => setUseTokens(e.target.checked)} className="accent-brand-500 w-4 h-4" />
+              Списать токены (−{formatPrice(Math.min(state.user.tokens, Math.round(cartTotal * 0.1)))})
+            </label>
+          )}
           <div className="border-t border-line mt-3 pt-3 flex items-center justify-between">
             <span className="font-bold text-[13px]">Итого</span>
             <span className="font-extrabold text-[24px]">{formatPrice(total)}</span>

@@ -7,14 +7,15 @@ import { Icon } from "@/lib/icons";
 import { formatPrice } from "@/lib/catalog";
 
 export default function ReferralPage() {
-  const { pushToast, state, addTokens } = useStore();
-  const [link, setLink] = useState("https://playerok.demo/r/PLAYER");
-  const [invited, setInvited] = useState(0);
-  const [earned, setEarned] = useState(0);
+  const { pushToast, state, registerReferral } = useStore();
+  const [link, setLink] = useState("https://playerok-clone-two.vercel.app/r/PLAYER");
+  const [nick, setNick] = useState("");
+  const invited = state.referral.invited;
+  const earned = state.referral.earned;
 
   useEffect(() => {
     const code = (state.user?.name ?? "player").toLowerCase().replace(/[^a-z0-9]/g, "") || "player";
-    setLink(`https://playerok.demo/r/${code}${Math.floor(Math.random() * 900 + 100)}`);
+    setLink(`https://playerok-clone-two.vercel.app/r/${code}${code.length ? "" : "player"}`);
   }, [state.user]);
 
   const copy = async () => {
@@ -24,6 +25,17 @@ export default function ReferralPage() {
     } catch {
       pushToast("Скопируйте ссылку вручную", "info");
     }
+  };
+
+  const share = async () => {
+    const text = `Заходи на Playerok — игровая валюта, донат и подписки с гарантией сделки. Мой промокод на первый заказ: ${link}`;
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({ title: "Playerok", text, url: link });
+        return;
+      } catch {}
+    }
+    copy();
   };
 
   return (
@@ -57,17 +69,19 @@ export default function ReferralPage() {
               </div>
             ))}
           </div>
-          <button
-            onClick={() => {
-              setInvited((v) => v + 1);
-              setEarned((v) => v + 100);
-              addTokens(50);
-              pushToast("Друг присоединился: +100 ₽ и +50 токенов");
-            }}
-            className="btn btn-outline h-10 px-4 mt-3 text-[12.5px]"
-          >
-            Сымитировать приглашение (демо)
-          </button>
+          <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-2">
+            <input
+              value={nick}
+              onChange={(e) => setNick(e.target.value)}
+              placeholder="@никнейм друга"
+              className="h-10 rounded-lg border border-line px-3 text-[12.5px] outline-none focus:border-brand-400"
+            />
+            <button onClick={() => { registerReferral(nick); setNick(""); }} className="btn btn-primary h-10 px-4 text-[12.5px]">Пригласить</button>
+            <button onClick={share} className="btn btn-outline h-10 px-3 text-[12.5px]"><Icon name="send" size={14} /> Поделиться</button>
+          </div>
+          <p className="mt-2 text-[11.5px] text-ink-3">
+            Бонус зачисляется на баланс сразу после приглашения: 100 ₽ вам и скидка 5% другу на первый заказ.
+          </p>
         </div>
 
         <div className="card p-5">

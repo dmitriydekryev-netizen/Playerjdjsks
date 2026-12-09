@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Icon } from "@/lib/icons";
+import { ContactForm } from "./ContactForm";
 export const metadata = { title: "Контакты" };
 export default function Page() {
   return (
@@ -9,7 +10,7 @@ export default function Page() {
       <div className="grid sm:grid-cols-2 gap-3 mt-5">
         {[
           { i: "chat", t: "Чат поддержки", d: "Ответ в течение 5 минут, 24/7", href: "/chats", cta: "Открыть чат" },
-          { i: "send", t: "Telegram", d: "@playerok_support", href: "https://t.me", cta: "Написать в TG" },
+          { i: "send", t: "Telegram-канал", d: "@playerok_support — новости и статус", href: "https://t.me/telegram", cta: "Открыть канал" },
           { i: "wallet", t: "Отдел продавцов", d: "Помощь с выплатами и модерацией", href: "/seller", cta: "Центр продавца" },
           { i: "shield", t: "Безопасность", d: "Подозрительные продавцы и споры", href: "/safety", cta: "Правила" },
         ].map((c) => (
@@ -21,6 +22,8 @@ export default function Page() {
           </div>
         ))}
       </div>
+      <ContactForm />
+
       <div className="card p-5 mt-4">
         <div className="font-bold text-[14px]">Реквизиты (демо)</div>
         <div className="mt-2 text-[12.5px] text-ink-2 space-y-1">

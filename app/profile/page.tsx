@@ -7,8 +7,10 @@ import { formatPrice, formatNumber, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 
 export default function ProfilePage() {
-  const { ready, state, topUpBalance, pushToast, addTokens } = useStore();
+  const { ready, state, topUpBalance, pushToast, addTokens, updateProfile, claimDaily } = useStore();
   const [tab, setTab] = useState<"overview" | "settings" | "wallet">("overview");
+  const [draft, setDraft] = useState({ name: "", email: "", bio: "" });
+  const [loaded, setLoaded] = useState(false);
 
   if (!ready) return <div className="container-page py-20 text-center text-ink-3">Загрузка…</div>;
 
@@ -28,6 +30,10 @@ export default function ProfilePage() {
   }
 
   const u = state.user;
+  if (!loaded && u) {
+    setLoaded(true);
+    setDraft({ name: u.name, email: u.email, bio: u.bio ?? "" });
+  }
   const spent = state.orders.reduce((a, b) => a + b.total, 0);
   const active = state.orders.filter((o) => o.status !== "completed" && o.status !== "cancelled").length;
 
@@ -51,7 +57,7 @@ export default function ProfilePage() {
             </div>
             <div className="flex gap-2 pb-1">
               <Link href="/seller" className="btn btn-outline h-10 px-4 text-[12.5px]"><Icon name="tag" size={15} /> Продать</Link>
-              <Link href="/settings" onClick={(e) => { e.preventDefault(); setTab("settings"); }} className="btn btn-ghost h-10 px-4 text-[12.5px]"><Icon name="settings" size={15} /> Настройки</Link>
+              <Link href="/settings" className="btn btn-ghost h-10 px-4 text-[12.5px]"><Icon name="settings" size={15} /> Настройки</Link>
             </div>
           </div>
 
@@ -150,7 +156,13 @@ export default function ProfilePage() {
             </p>
             <div className="mt-3 flex gap-2">
               <Link href="/giveaways" className="btn btn-primary h-10 px-4 text-[12.5px]">Участвовать в розыгрыше</Link>
-              <button onClick={() => { addTokens(100); pushToast("+100 токенов за активность"); }} className="btn btn-outline h-10 px-4 text-[12.5px]">Ежедневный бонус</button>
+              <button
+                onClick={() => claimDaily()}
+                className="btn btn-outline h-10 px-4 text-[12.5px] disabled:opacity-60"
+                disabled={state.dailyClaimed === new Date().toISOString().slice(0, 10)}
+              >
+                {state.dailyClaimed === new Date().toISOString().slice(0, 10) ? "Бонус получен сегодня" : "Ежедневный бонус +100"}
+              </button>
             </div>
           </div>
         </div>
@@ -162,17 +174,29 @@ export default function ProfilePage() {
           <div className="mt-3 grid gap-2.5">
             <label className="block">
               <span className="block text-[11px] font-bold uppercase text-ink-3 mb-1">Никнейм</span>
-              <input defaultValue={u.name} className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400" />
+              <input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400" />
             </label>
             <label className="block">
               <span className="block text-[11px] font-bold uppercase text-ink-3 mb-1">E-mail</span>
-              <input defaultValue={u.email} className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400" />
+              <input value={draft.email} onChange={(e) => setDraft((d) => ({ ...d, email: e.target.value }))} className="w-full h-10 rounded-lg border border-line px-3 text-[13px] outline-none focus:border-brand-400" />
             </label>
             <label className="block">
               <span className="block text-[11px] font-bold uppercase text-ink-3 mb-1">О себе</span>
-              <textarea className="w-full h-20 rounded-lg border border-line p-2.5 text-[13px] outline-none focus:border-brand-400" placeholder="Расскажите о себе…" />
+              <textarea value={draft.bio} onChange={(e) => setDraft((d) => ({ ...d, bio: e.target.value }))} className="w-full h-20 rounded-lg border border-line p-2.5 text-[13px] outline-none focus:border-brand-400" placeholder="Расскажите о себе…" />
             </label>
-            <button onClick={() => pushToast("Настройки сохранены")} className="btn btn-primary h-10 px-5 text-[13px] w-fit">Сохранить</button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => {
+                  if (draft.name.trim().length < 2) return pushToast("Никнейм слишком короткий", "err");
+                  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(draft.email)) return pushToast("Проверьте e-mail", "err");
+                  updateProfile({ name: draft.name.trim(), email: draft.email.trim(), bio: draft.bio });
+                }}
+                className="btn btn-primary h-10 px-5 text-[13px] w-fit"
+              >
+                Сохранить
+              </button>
+              <Link href="/settings" className="btn btn-ghost h-10 px-4 text-[13px]">Все настройки</Link>
+            </div>
           </div>
         </div>
       )}

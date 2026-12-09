@@ -8,8 +8,8 @@ import { useStore } from "@/lib/store";
 const items = [
   { href: "/", label: "Каталог", icon: "grid" as const },
   { href: "/search", label: "Поиск", icon: "search" as const },
+  { href: "/giveaways", label: "Призы", icon: "gift" as const },
   { href: "/chats", label: "Чаты", icon: "chat" as const },
-  { href: "/favorites", label: "Избранное", icon: "heart" as const },
   { href: "/profile", label: "Профиль", icon: "user" as const },
 ];
 
@@ -20,7 +20,7 @@ export function MobileNav() {
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-5">
         {items.map((i) => {
-          const active = pathname === i.href;
+          const active = i.href === "/" ? pathname === "/" : pathname.startsWith(i.href);
           return (
             <Link
               key={i.href}

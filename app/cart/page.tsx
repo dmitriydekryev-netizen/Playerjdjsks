@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useStore } from "@/lib/store";
+import { findPromo, promoDiscount, useStore } from "@/lib/store";
 import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
 
 export default function CartPage() {
-  const { ready, cartListings, cartTotal, setQty, removeFromCart, state } = useStore();
+  const { ready, cartListings, cartTotal, setQty, removeFromCart, state, applyPromo, clearPromo, pushToast } = useStore();
   const [promo, setPromo] = useState("");
-  const [promoApplied, setPromoApplied] = useState(false);
+  const [promoError, setPromoError] = useState("");
   const maxBonus = Math.round(cartTotal * 0.1);
   const [bonus, setBonus] = useState(0);
 
@@ -34,7 +34,8 @@ export default function CartPage() {
     );
   }
 
-  const total = Math.max(1, cartTotal - bonus - (promoApplied ? 100 : 0));
+  const discount = promoDiscount(state.promo, cartTotal);
+  const total = Math.max(1, cartTotal - bonus - discount);
   const commission = 0;
   const tokens = Math.round(total * 0.04);
 
@@ -84,21 +85,39 @@ export default function CartPage() {
             <Row l={`Товары (${cartListings.length})`} v={formatPrice(cartTotal)} />
             <Row l="Комиссия площадки" v="0 ₽" good />
             {bonus > 0 && <Row l="Бонусные ₽" v={`−${formatPrice(bonus)}`} good />}
-            {promoApplied && <Row l="Промокод" v="−100 ₽" good />}
+            {discount > 0 && <Row l={`Промокод ${state.promo}`} v={`−${formatPrice(discount)}`} good />}
           </div>
           <div className="flex gap-2 mt-3">
             <input
               value={promo}
-              onChange={(e) => setPromo(e.target.value)}
+              onChange={(e) => { setPromo(e.target.value.toUpperCase()); setPromoError(""); }}
               placeholder="Промокод"
-              className="h-9 flex-1 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400"
+              className="h-9 flex-1 rounded-lg border border-line px-2.5 text-[12.5px] uppercase outline-none focus:border-brand-400"
             />
             <button
-              onClick={() => setPromoApplied(promo.trim().length >= 3)}
+              onClick={() => {
+                const found = findPromo(promo);
+                if (!found) { setPromoError("Промокод не найден"); return; }
+                if (cartTotal < found.min) { setPromoError(`Действует от ${formatPrice(found.min)}`); return; }
+                applyPromo(promo);
+                setPromoError("");
+              }}
               className="btn btn-outline h-9 px-3 text-[12px]"
             >
               Применить
             </button>
+          </div>
+          {promoError && <div className="mt-1.5 text-[11.5px] font-semibold text-bad">{promoError}</div>}
+          {discount > 0 && (
+            <div className="mt-1.5 flex items-center justify-between text-[11.5px] font-semibold text-good">
+              <span>Промокод применён</span>
+              <button onClick={() => { setPromo(""); clearPromo(); pushToast("Промокод отменён", "info"); }} className="text-ink-3">убрать</button>
+            </div>
+          )}
+          <div className="mt-1.5 text-[11px] text-ink-3">
+            Попробуйте: {["PLAYEROK", "WELCOME", "GAMEON"].map((c) => (
+              <button key={c} onClick={() => setPromo(c)} className="text-brand-600 font-semibold mr-1.5">{c}</button>
+            ))}
           </div>
           <div className="flex items-center justify-between mt-3">
             <label className="text-[12px] text-ink-2 flex items-center gap-1.5">

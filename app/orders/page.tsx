@@ -65,7 +65,7 @@ export default function OrdersPage() {
 }
 
 function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onToggle: () => void }) {
-  const { confirmOrder, cancelOrder, sendMessage, reviewOrder, pushToast } = useStore();
+  const { confirmOrder, cancelOrder, sendMessage, addReview, sendSupport, pushToast } = useStore();
   const [msg, setMsg] = useState("");
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
@@ -128,7 +128,15 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
                   <button onClick={() => { confirmOrder(order.id); onToggle(); }} className="btn btn-primary h-10 px-4 text-[13px]">
                     <Icon name="check" size={15} /> Подтвердить получение
                   </button>
-                  <button onClick={() => pushToast("Спор открыт, поддержка свяжется с вами", "info")} className="btn btn-outline h-10 px-4 text-[13px]">Открыть спор</button>
+                  <button
+                    onClick={() => {
+                      sendSupport(`Спор по заказу ${order.number}: товар не соответствует описанию. Прошу помочь с возвратом.`);
+                      pushToast("Спор открыт. Поддержка ответила в чате", "info");
+                    }}
+                    className="btn btn-outline h-10 px-4 text-[13px]"
+                  >
+                    Открыть спор
+                  </button>
                 </>
               )}
               {(order.status === "processing" || order.status === "waiting_payment") && (
@@ -147,7 +155,7 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
                   </div>
                   <textarea value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder="Расскажите, как прошла сделка…" className="mt-2 w-full h-16 rounded-lg border border-line p-2 text-[12.5px] outline-none focus:border-brand-400" />
                   <button
-                    onClick={() => { reviewOrder(order.id, rating, reviewText); setReviewText(""); }}
+                    onClick={() => { if (!reviewText.trim()) { pushToast("Напишите пару слов о сделке", "err"); return; } addReview(order.id, rating, reviewText); setReviewText(""); }}
                     className="btn btn-primary h-9 px-4 text-[12.5px] mt-2"
                   >
                     Опубликовать отзыв

@@ -134,12 +134,15 @@ const CURRENCIES = [
 ] as const;
 
 export function TopUpWidget() {
-  const { addToCart, pushToast } = useStore();
+  const { addToCart, pushToast, applyPromo, state } = useStore();
   const router = useRouter();
   const [tab, setTab] = useState(0);
   const [amount, setAmount] = useState(1000);
   const [login, setLogin] = useState("");
-  const [applied, setApplied] = useState(false);
+  const [currency, setCurrency] = useState(0);
+  const [promoOpen, setPromoOpen] = useState(false);
+  const [promoInput, setPromoInput] = useState("");
+  const applied = !!state.promo;
 
   const commission = applied ? 0 : 0.05;
   const total = Math.round(amount * (1 + commission));
@@ -188,12 +191,38 @@ export function TopUpWidget() {
                 <span className="font-extrabold text-[19px] tracking-tight">Пополнить {TOPUP_TABS[tab]}</span>
                 <span className="bg-[#E8F1FF] text-brand-600 text-[11px] font-extrabold px-1.5 py-0.5 rounded-md">5%</span>
               </div>
-              <button
-                onClick={() => { setApplied(true); pushToast("Промокод применён: комиссия 0%"); }}
-                className="mt-1 text-[12px] font-semibold text-brand-600 inline-flex items-center gap-1 hover:underline"
-              >
-                Ввести промокод <Icon name="chevron-right" size={12} />
-              </button>
+              {applied ? (
+                <div className="mt-1 text-[12px] font-semibold text-good inline-flex items-center gap-1">
+                  Промокод {state.promo}: комиссия 0%
+                </div>
+              ) : (
+                <button
+                  onClick={() => setPromoOpen((v) => !v)}
+                  className="mt-1 text-[12px] font-semibold text-brand-600 inline-flex items-center gap-1 hover:underline"
+                >
+                  Ввести промокод <Icon name="chevron-right" size={12} />
+                </button>
+              )}
+              {promoOpen && !applied && (
+                <div className="mt-1.5 flex gap-1.5">
+                  <input
+                    value={promoInput}
+                    onChange={(e) => setPromoInput(e.target.value.toUpperCase())}
+                    placeholder="PLAYEROK"
+                    className="h-8 w-[110px] rounded-lg border border-line px-2 text-[12px] uppercase outline-none focus:border-brand-400"
+                  />
+                  <button
+                    onClick={() => {
+                      if (!promoInput.trim()) return pushToast("Введите промокод", "err");
+                      applyPromo(promoInput);
+                      setPromoOpen(false);
+                    }}
+                    className="btn btn-outline h-8 px-2.5 text-[11.5px]"
+                  >
+                    ОК
+                  </button>
+                </div>
+              )}
               <div className="mt-2 inline-flex items-center gap-1.5 text-[11px] text-ink-2 bg-soft rounded-lg px-2 py-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-good pulse-dot" /> Автовыдача Playerok
               </div>
@@ -222,14 +251,17 @@ export function TopUpWidget() {
                 </div>
                 <div className="flex items-center gap-0.5">
                   {CURRENCIES.map((c, i) => (
-                    <span
+                    <button
                       key={c.code}
-                      className={`w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center ${
-                        i === 0 ? "bg-brand-500 text-white" : "bg-soft text-ink-2"
+                      onClick={() => setCurrency(i)}
+                      title={c.label}
+                      aria-pressed={currency === i}
+                      className={`w-6 h-6 rounded-full text-[11px] font-extrabold flex items-center justify-center transition ${
+                        currency === i ? "bg-brand-500 text-white" : "bg-soft text-ink-2 hover:bg-line"
                       }`}
                     >
                       {c.code}
-                    </span>
+                    </button>
                   ))}
                 </div>
               </div>
@@ -239,6 +271,9 @@ export function TopUpWidget() {
                 className="h-12 px-5 rounded-xl bg-brand-500 hover:bg-brand-600 transition text-white font-bold text-[14px] whitespace-nowrap"
               >
                 Оплатить {formatPrice(total)}
+                <span className="ml-1.5 text-[11px] font-semibold text-white/75">
+                  ≈ {Math.round(total * CURRENCIES[currency].rate).toLocaleString("ru-RU")} {CURRENCIES[currency].code}
+                </span>
               </button>
             </div>
 
@@ -274,9 +309,9 @@ export function CategoryRow({ active }: { active?: string }) {
         ))}
       </div>
       <div className="absolute right-0 top-0 bottom-0 w-16 bg-gradient-to-l from-white to-transparent pointer-events-none" />
-      <button className="hidden md:flex w-9 h-9 rounded-full bg-white border border-line items-center justify-center shrink-0 shadow-sm" aria-label="Ещё категории">
+      <Link href="/catalog" className="hidden md:flex w-9 h-9 rounded-full bg-white border border-line items-center justify-center shrink-0 shadow-sm hover:bg-soft" aria-label="Все категории">
         <Icon name="chevron-right" size={16} />
-      </button>
+      </Link>
     </div>
   );
 }

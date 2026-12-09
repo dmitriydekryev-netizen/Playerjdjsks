@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { APPS, CATEGORIES, LISTINGS, formatPrice, formatNumber, plural } from "@/lib/catalog";
+import { APPS, APP_BY_SLUG, CATEGORIES, LISTINGS, formatPrice, formatNumber, plural } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
 import { Icon, Logo } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
 
 export default function SellerPage() {
-  const { ready, state, addSellerProduct, removeSellerProduct, pushToast } = useStore();
+  const { ready, state, addSellerProduct, removeSellerProduct, setSellerPrice, setSellerStock, unpublish, pushToast } = useStore();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [title, setTitle] = useState("");
   const [appSlug, setAppSlug] = useState(APPS[0].slug);
@@ -19,7 +19,9 @@ export default function SellerPage() {
   const [auto, setAuto] = useState(true);
   const [created, setCreated] = useState<{ title: string; price: string }[]>([]);
 
-  const isSeller = !!state.user?.isSeller || created.length > 0;
+  const isSeller = !!state.user?.isSeller || state.sellerProducts.length > 0;
+  const mySales = state.orders.filter((o) => o.status === "completed" || o.status === "delivered");
+  const revenue = mySales.reduce((a, o) => a + Math.round(o.total * 0.8), 0);
 
   const publish = () => {
     if (title.trim().length < 5) return pushToast("Заголовок слишком короткий (мин. 5 символов)", "err");
@@ -35,6 +37,18 @@ export default function SellerPage() {
   };
 
   if (!ready) return <div className="container-page py-20 text-center text-ink-3">Загрузка…</div>;
+  if (!state.user) {
+    return (
+      <div className="container-page py-16 text-center max-w-[560px]">
+        <div className="card p-8">
+          <div className="w-16 h-16 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center mx-auto"><Icon name="wallet" size={28} /></div>
+          <h1 className="mt-3 font-extrabold text-[22px]">Станьте продавцом Playerok</h1>
+          <p className="text-[13px] text-ink-2 mt-1">Войдите в аккаунт, чтобы размещать товары, получать заказы и выводить выручку.</p>
+          <Link href="/auth" className="btn btn-primary h-11 px-6 mt-4 text-[14px] inline-flex">Войти и начать продавать</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container-page pt-5">
@@ -162,10 +176,23 @@ export default function SellerPage() {
                       <div className="w-12 shrink-0"><ProductImage listing={l} /></div>
                       <div className="flex-1 min-w-0">
                         <div className="text-[12.5px] font-semibold line-clamp-1">{l.title}</div>
-                        <div className="text-[11px] text-ink-3">{l.appName} · остаток {l.quantity} · {`${formatNumber(l.reviews)} ${plural(l.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
+                        <div className="text-[11px] text-ink-3">{l.appName} · {`${formatNumber(l.reviews)} ${plural(l.reviews, ["отзыв", "отзыва", "отзывов"])}`}</div>
                       </div>
-                      <div className="text-[13px] font-bold">{formatPrice(l.price)}</div>
-                      <button onClick={() => removeSellerProduct(slug)} className="text-ink-3 hover:text-bad p-1" aria-label="Снять с продажи"><Icon name="trash" size={15} /></button>
+                      <input
+                        value={state.sellerPrices[slug] ?? l.price}
+                        onChange={(e) => setSellerPrice(slug, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0))}
+                        inputMode="numeric"
+                        className="w-[86px] h-8 rounded-lg border border-line px-2 text-[12.5px] font-bold outline-none focus:border-brand-400"
+                        aria-label="Цена"
+                      />
+                      <input
+                        value={state.sellerStock[slug] ?? l.quantity}
+                        onChange={(e) => setSellerStock(slug, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0))}
+                        inputMode="numeric"
+                        className="w-[64px] h-8 rounded-lg border border-line px-2 text-[12.5px] outline-none focus:border-brand-400"
+                        aria-label="Остаток"
+                      />
+                      <button onClick={() => unpublish(slug)} className="text-ink-3 hover:text-bad p-1" aria-label="Снять с продажи"><Icon name="trash" size={15} /></button>
                     </div>
                   );
                 })}
@@ -178,10 +205,10 @@ export default function SellerPage() {
           <div className="font-bold text-[14px]">Статистика продавца</div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             {[
-              { l: "Продажи", v: state.user?.sales ?? 0 },
+              { l: "Продажи", v: mySales.length },
               { l: "Товаров", v: state.sellerProducts.length },
               { l: "Рейтинг", v: (state.user?.rating ?? 5).toFixed(1) },
-              { l: "Отзывы", v: state.user?.reviews ?? 0 },
+              { l: "Отзывы", v: state.reviews.length ? state.reviews.length : (state.user?.reviews ?? 0) },
             ].map((s) => (
               <div key={s.l} className="rounded-xl bg-soft p-3">
                 <div className="text-[10.5px] uppercase font-bold text-ink-3">{s.l}</div>
@@ -189,6 +216,34 @@ export default function SellerPage() {
               </div>
             ))}
           </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <div className="rounded-xl bg-soft p-3">
+              <div className="text-[10.5px] uppercase font-bold text-ink-3">Выручка (80%)</div>
+              <div className="text-[17px] font-extrabold">{formatPrice(revenue)}</div>
+            </div>
+            <div className="rounded-xl bg-soft p-3">
+              <div className="text-[10.5px] uppercase font-bold text-ink-3">Баланс</div>
+              <div className="text-[17px] font-extrabold">{formatPrice(state.user?.balance ?? 0)}</div>
+            </div>
+          </div>
+
+          <div className="mt-3 rounded-xl border border-line p-3">
+            <div className="text-[12.5px] font-bold mb-1.5">Заказы по моим товарам</div>
+            {mySales.length === 0 ? (
+              <div className="text-[11.5px] text-ink-3">Пока нет заказов. Как только покупатель оформит заказ, он появится здесь.</div>
+            ) : (
+              <div className="space-y-1.5">
+                {mySales.slice(0, 4).map((o) => (
+                  <div key={o.id} className="flex items-center gap-2 text-[11.5px]">
+                    <span className="font-semibold">{o.number}</span>
+                    <span className="text-ink-3 truncate flex-1">{o.items[0]?.title}</span>
+                    <span className="font-bold">{formatPrice(o.total)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="mt-3 rounded-xl border border-line p-3">
             <div className="text-[12.5px] font-bold mb-1.5">Как продавать быстрее</div>
             <ul className="space-y-1.5 text-[11.5px] text-ink-2">

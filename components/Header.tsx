@@ -202,7 +202,7 @@ export function Header() {
                     <div className="font-bold text-[14px]">{state.user.name}</div>
                     <div className="text-[12px] text-ink-2">{state.user.email}</div>
                     <div className="mt-2 inline-flex items-center gap-1 text-[12px] font-semibold text-brand-600">
-                      <Icon name="token" size={13} /> {state.user.tokens} токенов
+                      <Icon name="token" size={13} /> {state.user.tokens.toLocaleString("ru-RU")} токенов
                     </div>
                   </div>
                 ) : (
@@ -216,6 +216,7 @@ export function Header() {
                   { href: "/profile", label: "Мой профиль", icon: "user" as const },
                   { href: "/orders", label: "Мои заказы", icon: "history" as const },
                   { href: "/favorites", label: "Избранное", icon: "heart" as const },
+                  { href: "/compare", label: `Сравнение${state.compare.length ? ` (${state.compare.length})` : ""}`, icon: "grid" as const },
                   { href: "/chats", label: "Чаты", icon: "chat" as const },
                   { href: "/wallet", label: "Кошелёк и токены", icon: "wallet" as const },
                   { href: "/seller", label: "Стать продавцом", icon: "tag" as const },
@@ -232,7 +233,7 @@ export function Header() {
           </div>
         </nav>
 
-        <Link href="/auth" className="lg:hidden p-2" aria-label="Профиль">
+        <Link href={state.user ? "/profile" : "/auth"} className="lg:hidden p-2" aria-label="Профиль">
           <Icon name="user" size={22} />
         </Link>
         <Link href="/cart" className="lg:hidden relative p-2" aria-label="Корзина">

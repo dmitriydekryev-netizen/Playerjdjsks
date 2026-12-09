@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Listing, SELLER_BY_SLUG, formatNumber, formatPrice, listingHref, reviewsFor, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
-import { useStore } from "@/lib/store";
+import { findPromo, promoDiscount, useStore } from "@/lib/store";
 import { ProductImage } from "./ListingCard";
 
 const PAYMENTS = [
@@ -15,20 +15,27 @@ const PAYMENTS = [
 ];
 
 export function ProductView({ listing, related }: { listing: Listing; related: Listing[] }) {
-  const { addToCart, toggleFavorite, isFavorite, state, pushToast } = useStore();
+  const { addToCart, toggleFavorite, isFavorite, state, pushToast, toggleFollow, toggleCompare } = useStore();
   const seller = SELLER_BY_SLUG[listing.sellerSlug];
-  const reviews = reviewsFor(listing.sellerSlug, 8);
+  const myReviews = state.reviews.filter((r) => r.sellerSlug === listing.sellerSlug);
+  const reviews = [
+    ...myReviews.map((r) => ({ id: r.id, author: r.author, rating: r.rating, text: r.text, date: "Только что", sellerSlug: r.sellerSlug })),
+    ...reviewsFor(listing.sellerSlug, 8),
+  ];
   const [qty, setQty] = useState(1);
   const [showFull, setShowFull] = useState(false);
   const [promo, setPromo] = useState("");
   const [promoOk, setPromoOk] = useState(false);
+
   const [useBonus, setUseBonus] = useState(false);
   const [payment, setPayment] = useState("sbp");
   const [tab, setTab] = useState<"desc" | "reviews" | "seller">("desc");
   const [imgIdx, setImgIdx] = useState(0);
 
-  const bonus = useBonus ? Math.round(listing.price * qty * 0.1) : 0;
-  const total = Math.max(1, listing.price * qty - bonus - (promoOk ? 100 : 0));
+  const subtotal = listing.price * qty;
+  const discount = promoDiscount(promoOk ? promo.toUpperCase() : null, subtotal);
+  const bonus = useBonus ? Math.round(subtotal * 0.1) : 0;
+  const total = Math.max(1, subtotal - bonus - discount);
   const tokens = Math.round(total * 0.04);
 
   const buy = () => {
@@ -184,6 +191,11 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
                   })}
                 </div>
               </div>
+              {myReviews.length > 0 && (
+                <div className="mt-3 rounded-xl bg-[#E8F7EE] px-3 py-2 text-[12px] font-semibold text-good flex items-center gap-1.5">
+                  <Icon name="check" size={14} /> Ваш отзыв опубликован и виден покупателям
+                </div>
+              )}
               <div className="mt-3 space-y-2">
                 {reviews.map((r) => (
                   <div key={r.id} className="card p-4">
@@ -272,17 +284,23 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
               />
               <button
                 onClick={() => {
-                  if (promo.trim().toLowerCase() === "playerok" || promo.length >= 3) {
-                    setPromoOk(true);
-                    pushToast("Промокод применён: −100 ₽");
-                  } else pushToast("Промокод не найден", "err");
+                  const found = findPromo(promo);
+                  if (!found) return pushToast("Промокод не найден", "err");
+                  if (subtotal < found.min) return pushToast(`Промокод действует от ${formatPrice(found.min)}`, "err");
+                  setPromoOk(true);
+                  pushToast(`Промокод ${found.code}: ${found.note}`);
                 }}
                 className="btn btn-outline h-9 px-3 text-[12px]"
               >
                 ОК
               </button>
             </div>
-            {promoOk && <div className="mt-1.5 text-[11.5px] font-semibold text-good">Промокод применён: −100 ₽</div>}
+            {promoOk && discount > 0 && (
+              <div className="mt-1.5 flex items-center justify-between text-[11.5px] font-semibold text-good">
+                <span>Промокод {promo.toUpperCase()}: −{formatPrice(discount)}</span>
+                <button onClick={() => { setPromoOk(false); setPromo(""); }} className="text-ink-3">убрать</button>
+              </div>
+            )}
 
             <label className="mt-2.5 flex items-center gap-2 text-[12px] font-medium cursor-pointer">
               <input type="checkbox" checked={useBonus} onChange={(e) => setUseBonus(e.target.checked)} className="accent-brand-500 w-4 h-4" />
@@ -334,6 +352,17 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
             <div className="mt-3 flex items-center gap-2 text-[11px] text-ink-3">
               <Icon name="eye" size={14} /> Сейчас смотрят {18 + (listing.reviews % 40)} человек
             </div>
+          </div>
+
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            <button onClick={() => toggleFollow(seller.slug)} className="btn btn-ghost h-10 text-[12.5px]">
+              <Icon name={state.followed.includes(seller.slug) ? "check" : "user"} size={15} />
+              {state.followed.includes(seller.slug) ? "Вы подписаны" : "Подписаться"}
+            </button>
+            <button onClick={() => toggleCompare(listing.slug)} className="btn btn-ghost h-10 text-[12.5px]">
+              <Icon name={state.compare.includes(listing.slug) ? "check" : "grid"} size={15} />
+              {state.compare.includes(listing.slug) ? "В сравнении" : "Сравнить"}
+            </button>
           </div>
 
           <Link href={`/profile/${seller.slug}/products`} className="card p-3 mt-3 flex items-center gap-2.5 hover-lift">
