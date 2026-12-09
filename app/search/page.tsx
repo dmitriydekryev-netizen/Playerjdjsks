@@ -17,14 +17,39 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const query = q.trim();
   const ql = query.toLowerCase();
 
-  const apps = ql ? APPS.filter((a) => a.name.toLowerCase().includes(ql) || a.slug.includes(ql)) : [];
+  const SYNONYMS: Record<string, string[]> = {
+    робукс: ["roblox"],
+    роблокс: ["roblox"],
+    вбаксы: ["fortnite"],
+    "в-баксы": ["fortnite"],
+    скины: ["cs2", "dota-2", "rust", "valorant"],
+    донат: ["brawl-stars", "clash-of-clans", "clash-royale"],
+    подписка: ["chatgpt", "claude", "spotify", "youtube", "telegram", "discord"],
+    пополнение: ["steam", "telegram", "apple", "playstation", "xbox", "google-play"],
+  };
+  const synonymSlugs = Object.entries(SYNONYMS)
+    .filter(([word]) => ql.length >= 3 && (ql.startsWith(word.slice(0, 4)) || word.startsWith(ql)))
+    .flatMap(([, slugs]) => slugs);
+
+  const apps = ql
+    ? APPS.filter(
+        (a) => synonymSlugs.includes(a.slug),
+      ).concat(APPS.filter(
+        (a) =>
+          a.name.toLowerCase().includes(ql) ||
+          a.slug.includes(ql) ||
+          (a.unit ?? "").toLowerCase().includes(ql) ||
+          ql.includes(a.slug.replace(/-/g, " "))
+      ).filter((a) => !synonymSlugs.includes(a.slug)))
+    : [];
   const listings = ql
     ? LISTINGS.filter(
         (l) =>
           l.title.toLowerCase().includes(ql) ||
           l.appName.toLowerCase().includes(ql) ||
           l.categoryName.toLowerCase().includes(ql) ||
-          l.sellerSlug.toLowerCase().includes(ql)
+          l.sellerSlug.toLowerCase().includes(ql) ||
+          apps.some((a) => a.slug === l.appSlug)
       )
     : [];
 
