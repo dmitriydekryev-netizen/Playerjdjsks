@@ -8,6 +8,7 @@ import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 const METHODS = [
   { id: "sbp", label: "СБП", sub: "Без комиссии", icon: "bolt" as const },
@@ -29,6 +30,7 @@ export default function CheckoutPage() {
   const [useTokens, setUseTokens] = useState(false);
   const [promoError, setPromoError] = useState("");
   const router = useRouter();
+  const session = useSession();
 
   useEffect(() => {
     if (state.user?.email) setEmail(state.user.email);
@@ -79,7 +81,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const pay = () => {
+  const pay = async () => {
     if (!email.trim()) {
       pushToast("Укажите e-mail для чека и связи", "err");
       return;
@@ -99,17 +101,44 @@ export default function CheckoutPage() {
       pushToast("Войдите, чтобы списать токены", "err");
       return;
     }
+    if (!session.serverUser) {
+      pushToast("Войдите, чтобы оформить заказ — деньги защищены гарантом", "err");
+      router.push("/auth");
+      return;
+    }
     setProcessing(true);
-    setTimeout(() => {
-      if (method === "wallet") payFromBalance(total, `Оплата заказа`);
-      const order = placeOrder(
-        cartListings.map((c) => ({ slug: c.listing.slug, qty: c.qty })),
-        METHODS.find((m) => m.id === method)?.label ?? "СБП",
-        discount + tokenDiscount
-      );
+    const methodLabel = METHODS.find((m) => m.id === method)?.label ?? "СБП";
+    // Оформляем каждый товар через серверный эскроу: остатки, баланс, идемпотентность.
+    const batch = `${Date.now()}-${session.serverUser.id}`;
+    const created: string[] = [];
+    for (const [i, c] of cartListings.entries()) {
+      const res = await api.createOrder({
+        slug: c.listing.slug,
+        qty: c.qty,
+        method: methodLabel,
+        idempotencyKey: `cart:${batch}:${i}`,
+      });
+      if (!res.ok) {
+        setProcessing(false);
+        pushToast(`${c.listing.title}: ${res.error}`, "err");
+        return;
+      }
+      created.push(res.data.order.id);
+    }
+    if (created.length === 0) {
       setProcessing(false);
-      if (order) setDone({ number: order.number, total: order.total });
-    }, 1200);
+      pushToast("Не удалось создать заказ", "err");
+      return;
+    }
+    if (method === "wallet") payFromBalance(total, "Оплата заказа");
+    const order = placeOrder(
+      cartListings.map((c) => ({ slug: c.listing.slug, qty: c.qty })),
+      methodLabel,
+      discount + tokenDiscount
+    );
+    await session.refresh();
+    setProcessing(false);
+    setDone({ number: order?.number ?? created[0], total: order?.total ?? total });
   };
 
   return (
@@ -272,7 +301,7 @@ export default function CheckoutPage() {
             <span className="font-bold text-[13px]">Итого</span>
             <span className="font-extrabold text-[24px]">{formatPrice(total)}</span>
           </div>
-          <button onClick={pay} disabled={processing} className="btn btn-primary w-full h-12 mt-3 text-[15px] disabled:opacity-70">
+          <button onClick={() => void pay()} disabled={processing} className="btn btn-primary w-full h-12 mt-3 text-[15px] disabled:opacity-70">
             {processing ? "Обрабатываем платёж…" : `Оплатить ${formatPrice(total)}`}
           </button>
           <p className="mt-2 text-[11px] text-ink-3 leading-relaxed">

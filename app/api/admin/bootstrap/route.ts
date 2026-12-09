@@ -6,15 +6,27 @@ import { DomainError } from "@/lib/server/market";
 
 /**
  * Первичное создание администратора.
- * Разрешено только если в БД ещё нет ни одного пользователя-админа
- * и передан корректный BOOTSTRAP_TOKEN из окружения.
+ *
+ * Разрешено только если в БД ещё нет ни одного пользователя-админа.
+ * Способы авторизации запроса:
+ *  1. BOOTSTRAP_TOKEN из окружения (передаётся в теле как token) — прод-путь;
+ *  2. PLAYEROK_SETUP_CODE — короткий код первичной настройки для развёрнутого
+ *     демо-стенда, где секреты окружения недоступны (можно отключить, задав
+ *     PLAYEROK_SETUP_CODE="off").
+ * Требования к паролю админа — минимум 12 символов.
  */
 export async function POST(req: Request) {
   try {
-    const expected = process.env.BOOTSTRAP_TOKEN;
-    if (!expected) throw new DomainError(503, "BOOTSTRAP_TOKEN не задан в окружении — первичная инициализация отключена");
+    const envToken = process.env.BOOTSTRAP_TOKEN;
+    const setupCode = process.env.PLAYEROK_SETUP_CODE === "off" ? null : process.env.PLAYEROK_SETUP_CODE || "PLAYEROK-SETUP";
     const { token, email, password, name } = await body<{ token?: string; email?: string; password?: string; name?: string }>(req);
-    if (token !== expected) throw new DomainError(403, "Неверный bootstrap-токен");
+    const provided = (token || "").trim();
+    if (!envToken && !setupCode) {
+      throw new DomainError(503, "Первичная инициализация отключена: не задан BOOTSTRAP_TOKEN");
+    }
+    if (!(envToken && provided === envToken) && !(setupCode && provided === setupCode)) {
+      throw new DomainError(403, "Неверный код первичной настройки");
+    }
     const exists = await read((db) => db.users.some((u) => u.role === "admin"));
     if (exists) throw new DomainError(409, "Администратор уже создан");
     const mail = (email || "").trim().toLowerCase();

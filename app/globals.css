@@ -20,6 +20,13 @@
   --color-warn: #ff8d28;
   --color-good: #16a34a;
   --color-bad: #e5484d;
+
+  /* ─── Поверхности (используются как bg-surface / text-ink и меняются темой) ─── */
+  --color-surface: #ffffff;
+  --color-surface-2: #ffffff;
+  --color-surface-3: #f6f8fb;
+  --color-canvas: #ffffff;
+  --color-line: #eaecf0;
 }
 
 :root {
@@ -35,7 +42,7 @@ html {
 }
 
 body {
-  background: #ffffff;
+  background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -67,6 +74,84 @@ body {
     min-height: 36px;
   }
 }
+
+/* ───────────────────────── Тёмная тема ─────────────────────────
+   Переключение: атрибут data-theme на <html> (light | dark | system).
+   Все поверхности берутся из токенов, поэтому тема меняется целиком. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-ink: #f2f4f7;
+  --color-ink-2: #b8c0cc;
+  --color-ink-3: #858e9c;
+  --color-line: #232a36;
+  --color-soft: #161b24;
+  --color-surface: #10141b;
+  --color-surface-2: #171d26;
+  --color-surface-3: #1c232e;
+  --color-canvas: #0b0e13;
+  --color-brand-50: #17233d;
+  --color-brand-100: #1c2c4d;
+  --color-brand-200: #243a63;
+}
+
+:root[data-theme="dark"] body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}
+
+:root[data-theme="dark"] .card {
+  background: var(--color-surface-2);
+  border-color: var(--color-line);
+}
+
+:root[data-theme="dark"] .btn-ghost {
+  background: #1d2530;
+  color: var(--color-ink);
+}
+:root[data-theme="dark"] .btn-ghost:hover { background: #26303d; }
+:root[data-theme="dark"] .btn-outline {
+  background: var(--color-surface-2);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+:root[data-theme="dark"] .btn-outline:hover { background: #1d2530; border-color: #2f3947; }
+:root[data-theme="dark"] .btn-light-blue { background: #17233d; color: #9dbcff; }
+:root[data-theme="dark"] .chip {
+  background: var(--color-surface-2);
+  border-color: var(--color-line);
+  color: var(--color-ink);
+}
+:root[data-theme="dark"] .chip:hover { background: var(--color-surface-3); }
+:root[data-theme="dark"] .chip-active { background: #e8edf6; color: #0b0e13; border-color: #e8edf6; }
+:root[data-theme="dark"] .chip-active:hover { background: #dae2ef; }
+
+/* Утилитарные «белые» поверхности в разметке.
+   ВАЖНО: не трогаем полупрозрачные bg-white/10../97 — они используются
+   как блики поверх брендовых градиентов и должны оставаться белыми. */
+:root[data-theme="dark"] .bg-white { background-color: var(--color-surface-2) !important; }
+:root[data-theme="dark"] .bg-white\/97 { background-color: rgba(23,29,38,.97) !important; }
+:root[data-theme="dark"] .bg-white\/95 { background-color: rgba(23,29,38,.95) !important; }
+:root[data-theme="dark"] .bg-white\/94 { background-color: rgba(23,29,38,.94) !important; }
+:root[data-theme="dark"] .bg-white\/92 { background-color: rgba(23,29,38,.92) !important; }
+:root[data-theme="dark"] .bg-white\/90 { background-color: rgba(23,29,38,.9) !important; }
+:root[data-theme="dark"] .bg-white\/85 { background-color: rgba(23,29,38,.85) !important; }
+:root[data-theme="dark"] .bg-soft { background-color: var(--color-surface-3) !important; }
+:root[data-theme="dark"] .divide-line > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-line); }
+:root[data-theme="dark"] .border-line { border-color: var(--color-line); }
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select {
+  background-color: var(--color-surface-3);
+  color: var(--color-ink);
+  border-color: var(--color-line);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: var(--color-ink-3); }
+:root[data-theme="dark"] .bg-\[\#E8F7EE\] { background-color: #123222 !important; }
+:root[data-theme="dark"] .bg-\[\#FDEFF3\] { background-color: #3a1a22 !important; }
+:root[data-theme="dark"] .bg-\[\#FFF4E8\] { background-color: #3a2a12 !important; }
+:root[data-theme="dark"] .hover-lift:hover { border-color: #2f3947; box-shadow: 0 14px 34px -18px rgba(0,0,0,.7); }
+:root[data-theme="dark"] .skeleton { background: linear-gradient(90deg,#171d26,#1f2833,#171d26); }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -274,3 +359,19 @@ select {
   *::-webkit-scrollbar-thumb { background: #d6dbe4; border-radius: 8px; }
   *::-webkit-scrollbar-track { background: transparent; }
 }
+
+/* ─── Тёмная тема: модальные окна, шапка, тосты ─── */
+:root[data-theme="dark"] header.bg-white\/95 { background-color: rgba(11,14,19,.92) !important; }
+:root[data-theme="dark"] .shadow-2xl { box-shadow: 0 24px 60px -24px rgba(0,0,0,.85); }
+:root[data-theme="dark"] .shadow-xl { box-shadow: 0 18px 44px -20px rgba(0,0,0,.8); }
+:root[data-theme="dark"] .border-line { border-color: var(--color-line) !important; }
+:root[data-theme="dark"] .bg-brand-50 { background-color: #17233d !important; }
+:root[data-theme="dark"] .text-ink { color: var(--color-ink) !important; }
+:root[data-theme="dark"] .text-ink-2 { color: var(--color-ink-2) !important; }
+:root[data-theme="dark"] .text-ink-3 { color: var(--color-ink-3) !important; }
+:root[data-theme="dark"] .divide-y > :not([hidden]) ~ :not([hidden]) { border-color: var(--color-line); }
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .chip,
+:root[data-theme="dark"] .btn-outline { transition: background-color .2s ease, border-color .2s ease; }
+/* скроллбары в тёмной теме */
+:root[data-theme="dark"] * { scrollbar-color: #2b3441 transparent; }

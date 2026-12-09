@@ -4,6 +4,12 @@ import { BRAND_ICONS } from "./brandIcons";
 
 export type IconName =
   | "search"
+  | "sun"
+  | "moon"
+  | "copy"
+  | "paperclip"
+  | "smile"
+  | "more"
   | "heart"
   | "heart-filled"
   | "chat"
@@ -117,6 +123,11 @@ const paths: Record<IconName, string> = {
   home: "M3.5 11 12 3.5 20.5 11v9.5h-6V15h-5v5.5h-6V11Z",
   sort: "M5 7h14M7 12h10M10 17h4",
   "search-plus": "M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Zm0 0 5.5 5.5M10.5 7.5v6M7.5 10.5h6",
+  sun: "M12 4.2v2.1M12 17.7v2.1M4.2 12h2.1M17.7 12h2.1M6.5 6.5l1.5 1.5M16 16l1.5 1.5M17.5 6.5 16 8M8 16l-1.5 1.5M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2Z",
+  moon: "M20 14.6A8.2 8.2 0 0 1 9.4 4a8.5 8.5 0 1 0 10.6 10.6Z",
+  paperclip: "M8.5 12.5 15 6a2.6 2.6 0 0 1 3.7 3.7l-7.4 7.4a4.3 4.3 0 0 1-6.1-6.1l8-8",
+  smile: "M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17ZM8.6 14.2a4.4 4.4 0 0 0 6.8 0M9.3 9.3v.8M14.7 9.3v.8",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
   image: "M4 5.5h16v13H4v-13Zm0 9.5 4.5-4.5 3.5 3.5 3-3 5 5M8.5 10a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4Z",
   upload: "M12 16V4m-4 4 4-4 4 4M4.5 16v3.5h15V16",
   report: "M12 3v10m0 4.5v.5M12 3l8.5 15.5H3.5L12 3Z",

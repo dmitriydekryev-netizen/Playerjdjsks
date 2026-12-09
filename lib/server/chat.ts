@@ -25,7 +25,7 @@ export async function ensureSupportThread(userId: string): Promise<ChatThread> {
       kind: "support",
       orderId: null,
       participants: [userId],
-      subject: "Поддержка Playerok",
+      subject: "Поддержка",
       blockedBy: [],
       createdAt: now(),
       updatedAt: now(),

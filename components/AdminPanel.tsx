@@ -65,6 +65,7 @@ export default function AdminPanel() {
   const [denied, setDenied] = useState<null | "auth" | "role">(null);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [limit, setLimit] = useState(20);
   const [promoForm, setPromoForm] = useState({ code: "", kind: "percent" as "percent" | "fixed", value: "10", minAmount: "0", usageLimit: "100" });
 
   const load = useCallback(async () => {
@@ -117,6 +118,11 @@ export default function AdminPanel() {
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             {denied === "auth" && <Link href="/auth" className="btn btn-primary h-10 px-5 text-[13px]">Войти</Link>}
+            {denied === "auth" && (
+              <Link href="/admin/setup" className="btn btn-outline h-10 px-4 text-[13px]">
+                Создать администратора
+              </Link>
+            )}
             <Link href="/" className="btn btn-outline h-10 px-4 text-[13px]">На главную</Link>
           </div>
           <div className="mt-4 rounded-xl bg-soft p-3 text-left text-[11.5px] text-ink-2">
@@ -132,8 +138,31 @@ export default function AdminPanel() {
   if (!data) return null;
 
   const t = data.totals;
+  const newUsers = data.users.filter((u) => Date.now() - new Date(u.createdAt).getTime() < 7 * 86_400_000).length;
+  const actions = [
+    { n: t.disputes, l: "Споров ждут решения", tab: "disputes" as const },
+    { n: t.pendingPayouts, l: "Заявок на вывод", tab: "payouts" as const },
+    { n: t.reports, l: "Открытых жалоб", tab: "reports" as const },
+  ].filter((a) => a.n > 0);
+  const page = <T,>(rows: T[]) => rows.slice(0, limit);
+  const More = ({ total }: { total: number }) =>
+    total > limit ? (
+      <button onClick={() => setLimit((l) => l + 20)} className="btn btn-outline mt-3 h-9 w-full text-[12px]">
+        Показать ещё · осталось {total - limit}
+      </button>
+    ) : null;
   const filteredUsers = data.users.filter((u) => (q ? `${u.name} ${u.email}`.toLowerCase().includes(q.toLowerCase()) : true));
   const filteredListings = data.listings.filter((l) => (q ? l.title.toLowerCase().includes(q.toLowerCase()) : true));
+  const needle = q.trim().toLowerCase();
+  const hit = (...parts: (string | number | null | undefined)[]) =>
+    !needle || parts.filter(Boolean).join(" ").toLowerCase().includes(needle);
+  const orders = data.orders.filter((o) => hit(o.id, o.status, STATUS_LABEL[o.status]));
+  const payouts = data.payouts.filter((p) => hit(p.requisites, p.method, p.status));
+  const disputes = data.disputes.filter((d) => hit(d.orderId, d.reason, d.status));
+  const reviews = data.reviews.filter((r) => hit(r.text, r.orderId));
+  const reports = data.reports.filter((r) => hit(r.kind, r.target, r.reason));
+  const promos = data.promos.filter((p) => hit(p.code));
+  const audit = data.audit.filter((a) => hit(a.action, a.target));
 
   return (
     <div className="container-page pt-4">
@@ -147,7 +176,14 @@ export default function AdminPanel() {
 
       <div className="scroll-x mt-3 flex gap-1.5">
         {TABS.map((x) => (
-          <button key={x.id} onClick={() => setTab(x.id)} className={`chip shrink-0 ${tab === x.id ? "chip-active" : ""}`}>
+          <button
+            key={x.id}
+            onClick={() => {
+              setTab(x.id);
+              setLimit(20);
+            }}
+            className={`chip shrink-0 ${tab === x.id ? "chip-active" : ""}`}
+          >
             {x.label}
             {x.id === "payouts" && t.pendingPayouts > 0 && <span className="ml-1 text-bad">{t.pendingPayouts}</span>}
             {x.id === "disputes" && t.disputes > 0 && <span className="ml-1 text-bad">{t.disputes}</span>}
@@ -168,6 +204,8 @@ export default function AdminPanel() {
               { l: "Доход площадки", v: formatPrice(data.platformRevenue) },
               { l: "Открытых споров", v: formatNumber(t.disputes) },
               { l: "Выплат в ожидании", v: formatNumber(t.pendingPayouts) },
+              { l: "Новых за 7 дней", v: formatNumber(newUsers) },
+              { l: "Открытых жалоб", v: formatNumber(t.reports) },
             ].map((x) => (
               <div key={x.l} className="card p-3">
                 <div className="text-[10.5px] font-bold uppercase tracking-wide text-ink-3">{x.l}</div>
@@ -175,6 +213,18 @@ export default function AdminPanel() {
               </div>
             ))}
           </div>
+          {actions.length > 0 && (
+            <div className="card mt-3 border-l-4 border-l-brand-500 p-3">
+              <div className="text-[12.5px] font-extrabold">Требует внимания</div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {actions.map((a) => (
+                  <button key={a.l} onClick={() => setTab(a.tab)} className="chip hover:border-brand-400">
+                    {a.l}: <b className="ml-1 text-bad">{a.n}</b>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mt-4 grid gap-3 lg:grid-cols-2">
             <div className="card p-4">
               <h2 className="text-[14px] font-extrabold">Последние заказы</h2>
@@ -207,16 +257,27 @@ export default function AdminPanel() {
         </>
       )}
 
-      {(tab === "users" || tab === "listings") && (
+      {tab !== "overview" && (
         <div className="mt-3 flex h-10 items-center gap-2 rounded-full bg-soft px-3.5">
           <Icon name="search" size={16} className="text-ink-3" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={
+            tab === "users"
+              ? "Поиск по имени или e-mail"
+              : tab === "listings"
+                ? "Поиск по названию объявления"
+                : tab === "orders"
+                  ? "Поиск по номеру заказа или статусу"
+                  : tab === "promos"
+                    ? "Поиск по коду промокода"
+                    : "Поиск по тексту"
+          }
+          className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
         </div>
       )}
 
       {tab === "users" && (
         <div className="mt-3 space-y-2">
-          {filteredUsers.map((u) => (
+          {page(filteredUsers).map((u) => (
             <div key={u.id} className="card flex flex-wrap items-center gap-2 p-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-bold">
@@ -246,12 +307,13 @@ export default function AdminPanel() {
               </button>
             </div>
           ))}
+          <More total={filteredUsers.length} />
         </div>
       )}
 
       {tab === "listings" && (
         <div className="mt-3 space-y-2">
-          {filteredListings.map((l) => (
+          {page(filteredListings).map((l) => (
             <div key={l.id} className="card flex flex-wrap items-center gap-2 p-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px] font-bold">{l.title}</div>
@@ -267,12 +329,13 @@ export default function AdminPanel() {
             </div>
           ))}
           {filteredListings.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Объявлений на сервере пока нет</div>}
+          <More total={filteredListings.length} />
         </div>
       )}
 
       {tab === "orders" && (
         <div className="mt-3 space-y-2">
-          {data.orders.map((o) => (
+          {page(orders).map((o) => (
             <div key={o.id} className="card flex flex-wrap items-center gap-2 p-3 text-[12px]">
               <span className="font-mono text-ink-3">{o.id}</span>
               <span className="font-bold">{formatPrice(o.amount)}</span>
@@ -280,13 +343,14 @@ export default function AdminPanel() {
               <span className="chip ml-auto !px-2 !py-0.5 !text-[10.5px]">{STATUS_LABEL[o.status] || o.status}</span>
             </div>
           ))}
-          {data.orders.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Заказов пока нет</div>}
+          {orders.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Заказов пока нет</div>}
+          <More total={orders.length} />
         </div>
       )}
 
       {tab === "payouts" && (
         <div className="mt-3 space-y-2">
-          {data.payouts.map((p) => (
+          {page(payouts).map((p) => (
             <div key={p.id} className="card flex flex-wrap items-center gap-2 p-3">
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold">{formatPrice(p.amount)} · {p.method}</div>
@@ -301,19 +365,36 @@ export default function AdminPanel() {
               )}
             </div>
           ))}
-          {data.payouts.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Заявок на вывод нет</div>}
+          {payouts.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Заявок на вывод нет</div>}
+          <More total={payouts.length} />
         </div>
       )}
 
       {tab === "disputes" && (
         <div className="mt-3 space-y-2">
-          {data.disputes.map((d) => (
+          {page(disputes).map((d) => {
+            const order = data.orders.find((o) => o.id === d.orderId);
+            const buyer = data.users.find((u) => u.id === order?.buyerId);
+            const seller = data.users.find((u) => u.id === order?.sellerId);
+            return (
             <div key={d.id} className="card p-3">
-              <div className="flex items-center gap-2 text-[12px]">
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
                 <span className="font-mono text-ink-3">{d.orderId}</span>
+                {order && <span className="font-bold">{formatPrice(order.amount)}</span>}
+                <span className="chip !px-2 !py-0.5 !text-[10.5px]">{STATUS_LABEL[order?.status || ""] || order?.status}</span>
                 <span className="chip ml-auto !px-2 !py-0.5 !text-[10.5px]">{STATUS_LABEL[d.status] || d.status}</span>
               </div>
-              <p className="mt-1 text-[12.5px] text-ink-2">{d.reason}</p>
+              <div className="mt-1.5 grid gap-1 text-[11.5px] sm:grid-cols-2">
+                <div className="rounded-lg bg-soft px-2 py-1">
+                  <span className="text-ink-3">Покупатель: </span>
+                  <span className="font-semibold">{buyer ? `${buyer.name} · ${buyer.email}` : order?.buyerId || "—"}</span>
+                </div>
+                <div className="rounded-lg bg-soft px-2 py-1">
+                  <span className="text-ink-3">Продавец: </span>
+                  <span className="font-semibold">{seller ? `${seller.name} · ${seller.email}` : order?.sellerId || "—"}</span>
+                </div>
+              </div>
+              <p className="mt-1.5 text-[12.5px] text-ink-2">{d.reason}</p>
               {d.status === "open" && (
                 <div className="mt-2 flex gap-1.5">
                   <button onClick={() => void act("/api/admin/disputes", { disputeId: d.id, inFavorOf: "buyer" }, "Спор закрыт в пользу покупателя")} className="btn btn-primary h-8 px-2.5 text-[11.5px]">Вернуть покупателю</button>
@@ -321,14 +402,16 @@ export default function AdminPanel() {
                 </div>
               )}
             </div>
-          ))}
-          {data.disputes.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Открытых споров нет</div>}
+            );
+          })}
+          {disputes.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Открытых споров нет</div>}
+          <More total={disputes.length} />
         </div>
       )}
 
       {tab === "reviews" && (
         <div className="mt-3 space-y-2">
-          {data.reviews.map((r) => (
+          {page(reviews).map((r) => (
             <div key={r.id} className="card p-3">
               <div className="flex flex-wrap items-center gap-2 text-[12px]">
                 <span className="font-bold">{"★".repeat(r.rating)}<span className="text-ink-3">{"☆".repeat(5 - r.rating)}</span></span>
@@ -346,13 +429,14 @@ export default function AdminPanel() {
               </div>
             </div>
           ))}
-          {data.reviews.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Отзывов пока нет</div>}
+          {reviews.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Отзывов пока нет</div>}
+          <More total={reviews.length} />
         </div>
       )}
 
       {tab === "reports" && (
         <div className="mt-3 space-y-2">
-          {data.reports.map((r) => (
+          {page(reports).map((r) => (
             <div key={r.id} className="card p-3">
               <div className="flex flex-wrap items-center gap-2 text-[12px]">
                 <span className="font-bold">{r.kind}</span>
@@ -368,7 +452,8 @@ export default function AdminPanel() {
               )}
             </div>
           ))}
-          {data.reports.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Жалоб нет</div>}
+          {reports.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Жалоб нет</div>}
+          <More total={reports.length} />
         </div>
       )}
 
@@ -399,7 +484,7 @@ export default function AdminPanel() {
               Создать
             </button>
           </div>
-          {data.promos.map((p) => (
+          {page(promos).map((p) => (
             <div key={p.id} className="card flex flex-wrap items-center gap-2 p-3 text-[12px]">
               <span className="font-mono font-bold">{p.code}</span>
               <span>{p.kind === "percent" ? `${p.value}%` : `${formatPrice(p.value)}`}</span>
@@ -412,20 +497,22 @@ export default function AdminPanel() {
               </button>
             </div>
           ))}
-          {data.promos.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Промокодов нет</div>}
+          {promos.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Промокодов нет</div>}
+          <More total={promos.length} />
         </div>
       )}
 
       {tab === "audit" && (
         <div className="card mt-3 divide-y divide-line">
-          {data.audit.map((a) => (
+          {page(audit).map((a) => (
             <div key={a.id} className="flex flex-wrap items-center gap-2 p-2.5 text-[11.5px]">
               <span className="font-semibold">{a.action}</span>
               <span className="truncate text-ink-3">{a.target}</span>
               <span className="ml-auto text-ink-3">{new Date(a.createdAt).toLocaleString("ru-RU")}</span>
             </div>
           ))}
-          {data.audit.length === 0 && <div className="p-6 text-center text-[12.5px] text-ink-2">Журнал пуст</div>}
+          {audit.length === 0 && <div className="p-6 text-center text-[12.5px] text-ink-2">Журнал пуст</div>}
+          <More total={audit.length} />
         </div>
       )}
     </div>

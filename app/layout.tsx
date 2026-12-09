@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/lib/store";
 import { SessionProvider } from "@/lib/session";
+import { ThemeProvider, themeInitScript } from "@/lib/theme";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { MobileNav } from "@/components/MobileNav";
@@ -46,8 +47,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <head>
+        {/* тема применяется до первой отрисовки — без вспышки светлого экрана */}
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
@@ -62,8 +65,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Перейти к содержимому
         </a>
-        <SessionProvider>
-          <StoreProvider>
+        <ThemeProvider>
+          <SessionProvider>
+            <StoreProvider>
           <Header />
           <main id="main" className="min-h-[60vh] pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0">
             {children}
@@ -73,8 +77,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <Toasts />
           <CookieBanner />
           <SupportButton />
-          </StoreProvider>
-        </SessionProvider>
+            </StoreProvider>
+          </SessionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

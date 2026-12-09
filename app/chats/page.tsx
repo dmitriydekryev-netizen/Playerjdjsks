@@ -26,6 +26,14 @@ export default function ChatsPage() {
     );
   }
 
+  if (session.serverUser) {
+    return (
+      <div className="container-page pt-3 sm:pt-4">
+        <ServerChats userId={session.serverUser.id} />
+      </div>
+    );
+  }
+
   return (
     <div className="container-page pt-4 sm:pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -39,10 +47,7 @@ export default function ChatsPage() {
         Диалоги с поддержкой и продавцами сохраняются на сервере: история, вложения, статус прочтения.
       </p>
 
-      {session.serverUser ? (
-        <ServerChats userId={session.serverUser.id} />
-      ) : (
-        <div className="card mt-4 p-6 text-center">
+      <div className="card mt-4 p-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-soft text-brand-600">
             <Icon name="chat" size={26} />
           </div>
@@ -67,8 +72,7 @@ export default function ChatsPage() {
               </div>
             ))}
           </div>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

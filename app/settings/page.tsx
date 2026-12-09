@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
+import { ThemePicker } from "@/lib/theme";
 import { Icon } from "@/lib/icons";
 
 export default function SettingsPage() {
   const { ready, state, pushToast, logout, updateProfile } = useStore();
-  const [tab, setTab] = useState<"profile" | "security" | "notifications" | "payouts">("profile");
+  const [tab, setTab] = useState<"profile" | "security" | "notifications" | "payouts" | "appearance">("profile");
   const [notif, setNotif] = useState({ orders: true, promo: true, news: false, chat: true });
   const [pushState, setPushState] = useState<"default" | "granted" | "denied" | "unsupported">("default");
   const [draft, setDraft] = useState({ name: "", email: "", bio: "", phone: "" });
@@ -41,6 +42,7 @@ export default function SettingsPage() {
           { id: "security" as const, label: "Безопасность" },
           { id: "notifications" as const, label: "Уведомления" },
           { id: "payouts" as const, label: "Выплаты" },
+          { id: "appearance" as const, label: "Оформление" },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)} className={`chip ${tab === t.id ? "chip-active" : ""}`}>{t.label}</button>
         ))}
@@ -187,6 +189,21 @@ export default function SettingsPage() {
             <Link href="/wallet" className="btn btn-outline h-10 px-4 text-[13px]">История операций</Link>
           </div>
           <p className="text-[11.5px] text-ink-3">Выплаты продавцам приходят после подтверждения получения товара покупателем. Реквизиты видны только платёжному провайдеру.</p>
+        </div>
+      )}
+
+      {tab === "appearance" && (
+        <div className="card mt-3 grid gap-3 p-5">
+          <div>
+            <div className="text-[13px] font-bold">Тема интерфейса</div>
+            <p className="mt-0.5 text-[11.5px] text-ink-3">
+              Тёмная тема снижает нагрузку на глаза вечером. Выбор сохраняется на устройстве и применяется до загрузки страницы.
+            </p>
+          </div>
+          <ThemePicker />
+          <div className="rounded-xl bg-soft p-3 text-[11.5px] text-ink-2">
+            «Как в системе» — следует настройке телефона или компьютера и меняется автоматически при её переключении.
+          </div>
         </div>
       )}
 

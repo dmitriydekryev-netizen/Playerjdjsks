@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/lib/icons";
 import { APPS, CATEGORIES, LISTINGS, formatNumber, formatPrice, appHref, listingHref } from "@/lib/catalog";
 import { useStore } from "@/lib/store";
+import { ThemeToggle } from "@/lib/theme";
 import { Logo } from "@/lib/icons";
 
 export function Header() {
@@ -163,6 +164,7 @@ export function Header() {
               <span className="absolute top-0 right-1 w-2 h-2 rounded-full bg-brand-500" />
             )}
           </Link>
+          <ThemeToggle className="hidden md:flex" />
           <div ref={notifRef} className="relative">
             <button
               onClick={() => {
@@ -292,6 +294,7 @@ export function Header() {
               </span>
             )}
           </Link>
+          <ThemeToggle />
           <Link href="/cart" className="relative p-2" aria-label="Корзина">
             <Icon name="cards" size={22} />
             {cartCount > 0 && (
