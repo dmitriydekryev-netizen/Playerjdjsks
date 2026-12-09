@@ -21,7 +21,7 @@ type Conv = {
 };
 
 export default function ChatsPage() {
-  const { ready, state, sendMessage, sendSupport, sendSellerMessage, markNotificationsRead } = useStore();
+  const { ready, state, sendMessage, sendSupport, sendSellerMessage, markNotificationsRead, pushToast } = useStore();
   const [active, setActive] = useState<string>("support");
   const [msg, setMsg] = useState("");
   const [file, setFile] = useState<string | null>(null);
@@ -214,11 +214,16 @@ export default function ChatsPage() {
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp,application/pdf"
               className="hidden"
               onChange={(e) => {
                 const f = e.target.files?.[0];
-                if (f) setFile(f.name);
+                if (!f) return;
+                // безопасность: ограничение типа и размера вложения (серверная проверка — при загрузке в БД)
+                const allowed = ["image/png", "image/jpeg", "image/webp", "application/pdf"];
+                if (!allowed.includes(f.type)) return pushToast("Можно прикреплять только PNG, JPEG, WebP и PDF", "err");
+                if (f.size > 5 * 1024 * 1024) return pushToast("Файл больше 5 МБ", "err");
+                setFile(f.name);
                 e.target.value = "";
               }}
             />
