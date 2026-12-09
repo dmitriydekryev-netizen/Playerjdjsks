@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { APP_BY_SLUG, APPS, LISTINGS, categoriesForApp, listingsForApp, totalListingsForApp, formatNumber } from "@/lib/catalog";
+import { APP_BY_SLUG, APPS, CATEGORY_ACCUSATIVE, LISTINGS, categoriesForApp, listingsForApp, totalListingsForApp, formatNumber } from "@/lib/catalog";
 import { CatalogView } from "@/components/CatalogView";
 import { Icon, Logo } from "@/lib/icons";
 
@@ -85,7 +85,7 @@ export default async function AppCategoryPage({ params }: { params: Promise<{ sl
       </section>
 
       <section className="card p-6 mt-8">
-        <h2 className="font-extrabold text-[17px]">Как купить {active.name.toLowerCase()} для {app.name}</h2>
+        <h2 className="font-extrabold text-[17px]">Как купить {CATEGORY_ACCUSATIVE[active.slug] ?? active.name.toLowerCase()} для {app.name}</h2>
         <div className="mt-4 grid sm:grid-cols-3 gap-4">
           {[
             { n: 1, t: "Выберите товар", d: "Сравните цены, продавцов и отзывы. Обратите внимание на метку «Автовыдача»." },

@@ -43,11 +43,37 @@ export const CATEGORIES: Category[] = [
   { slug: "mods", name: "Моды", iconName: "settings" },
   { slug: "coaching", name: "Обучение", iconName: "edit" },
   { slug: "design", name: "Дизайн", iconName: "edit" },
+  { slug: "pass", name: "Боевой пропуск", iconName: "trophy" },
+  { slug: "gifts", name: "Подарки", iconName: "gift" },
 ];
 
 export const CATEGORY_NAMES: Record<string, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c.slug, c.name])
 );
+
+/** Винительный падеж — для фраз вида «Как купить … для Fortnite». */
+export const CATEGORY_ACCUSATIVE: Record<string, string> = {
+  donate: "донат",
+  subscriptions: "подписку",
+  accounts: "аккаунт",
+  "top-up": "пополнение баланса",
+  items: "предмет",
+  keys: "ключ",
+  services: "услугу",
+  other: "товар",
+  coins: "игровую валюту",
+  "game-accounts": "аккаунт с играми",
+  skins: "скин",
+  boost: "буст",
+  games: "игру",
+  media: "медиа",
+  rent: "аренду аккаунта",
+  mods: "мод",
+  coaching: "обучение",
+  design: "дизайн",
+  pass: "боевой пропуск",
+  gifts: "подарок",
+};
 
 export const APPS: AppItem[] = [
   { slug: "roblox", name: "Roblox", kind: "game", glyph: "◧", colors: ["#111318", "#3a3f4b"], categories: ["coins", "accounts", "items", "other"], popular: true, top: true, platforms: ["PC", "Mobile", "Xbox"], unit: "Robux" },
