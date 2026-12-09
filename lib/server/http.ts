@@ -7,6 +7,10 @@ export function jsonError(e: unknown) {
   if (e instanceof DomainError) return NextResponse.json({ ok: false, error: e.message }, { status: e.status });
   const message = e instanceof Error ? e.message : "Внутренняя ошибка";
   console.error("[api]", e);
+  // отсутствие серверного хранилища — не ошибка кода, а незаполненная конфигурация
+  if (/хранилище не настроено/i.test(message)) {
+    return NextResponse.json({ ok: false, error: message, requiresStorage: true, docs: "/storage-required" }, { status: 503 });
+  }
   return NextResponse.json({ ok: false, error: message }, { status: 500 });
 }
 
