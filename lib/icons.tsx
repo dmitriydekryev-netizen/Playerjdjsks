@@ -1,0 +1,205 @@
+// Tiny SVG icon system: UI icons + generated logos for games/apps.
+// All icons are inline SVG so the build has zero image dependencies.
+
+export type IconName =
+  | "search"
+  | "heart"
+  | "heart-filled"
+  | "chat"
+  | "user"
+  | "tag"
+  | "token"
+  | "chevron-right"
+  | "chevron-left"
+  | "chevron-down"
+  | "star"
+  | "shield"
+  | "refresh"
+  | "bolt"
+  | "clock"
+  | "check"
+  | "plus"
+  | "minus"
+  | "close"
+  | "send"
+  | "grid"
+  | "fire"
+  | "gift"
+  | "cards"
+  | "trophy"
+  | "lock"
+  | "arrow-right"
+  | "arrow-left"
+  | "filter"
+  | "copy"
+  | "eye"
+  | "edit"
+  | "trash"
+  | "wallet"
+  | "history"
+  | "settings"
+  | "logout"
+  | "verified";
+
+const paths: Record<IconName, string> = {
+  search:
+    "M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Zm0 0 5.5 5.5",
+  heart:
+    "M12 20.5s-7.5-4.6-9.3-9.2C1.2 7.7 3.5 4.5 6.9 4.5c2 0 3.5 1.1 5.1 3 1.6-1.9 3.1-3 5.1-3 3.4 0 5.7 3.2 4.2 6.8C19.5 15.9 12 20.5 12 20.5Z",
+  "heart-filled":
+    "M12 20.5s-7.5-4.6-9.3-9.2C1.2 7.7 3.5 4.5 6.9 4.5c2 0 3.5 1.1 5.1 3 1.6-1.9 3.1-3 5.1-3 3.4 0 5.7 3.2 4.2 6.8C19.5 15.9 12 20.5 12 20.5Z",
+  chat:
+    "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 3.5V16H6.5A2.5 2.5 0 0 1 4 13.5v-7Z",
+  user:
+    "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8.5c0-3.6 3.6-6 8-6s8 2.4 8 6",
+  tag:
+    "M3 11.5V4.5A1.5 1.5 0 0 1 4.5 3h7L21 12.5 12.5 21 3 11.5Z",
+  token:
+    "M12 2.6 14.6 9l6.9.5-5.3 4.5 1.7 6.7L12 17l-5.9 3.7 1.7-6.7L2.5 9.5 9.4 9 12 2.6Z",
+  "chevron-right": "M9 5l7 7-7 7",
+  "chevron-left": "M15 5l-7 7 7 7",
+  "chevron-down": "M5 9l7 7 7-7",
+  star:
+    "M12 3.2l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.6l6.1-.8L12 3.2Z",
+  shield:
+    "M12 3l7.5 2.7v5.6c0 4.6-3.1 8.1-7.5 9.7-4.4-1.6-7.5-5.1-7.5-9.7V5.7L12 3Z",
+  refresh:
+    "M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5",
+  bolt: "M13 2 4.5 13.5H11l-1 8.5L19.5 10H13l0-8Z",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v5l3.5 2",
+  check: "M4.5 12.5l5 5 10-11",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  close: "M6 6l12 12M18 6 6 18",
+  send: "M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4L21 3Z",
+  grid: "M4 4h6v6H4V4Zm10 0h6v6h-6V4ZM4 14h6v6H4v-6Zm10 0h6v6h-6v-6Z",
+  fire:
+    "M12 22c4 0 7-2.7 7-6.5 0-4.8-5.2-7-5.2-11.5C10.6 5.5 9 8.2 9 10.6c-1-.6-1.5-1.9-1.5-1.9C6 10.4 5 12.7 5 15.5 5 19.3 8 22 12 22Z",
+  gift: "M3.5 9h17v4h-17V9Zm1.5 4v8h14v-8M12 9v12M12 9C9 9 7 6.6 7.8 4.9 8.7 3.1 12 3.6 12 9Zm0 0c3 0 5-2.4 4.2-4.1C15.3 3.1 12 3.6 12 9Z",
+  cards: "M3 7.5h12.5v9H3v-9Zm3-3h13.5v6M3 13.5h12.5",
+  trophy:
+    "M7 4h10v5a5 5 0 0 1-10 0V4Zm0 2H4v1.5A2.5 2.5 0 0 0 6.5 10H7m10-4h3v1.5A2.5 2.5 0 0 1 17.5 10H17M12 14v4m-3.5 2.5h7",
+  lock: "M6 10.5V8a6 6 0 0 1 12 0v2.5M4.5 10.5h15V21h-15V10.5Z",
+  "arrow-right": "M4 12h15m-6-6 6 6-6 6",
+  "arrow-left": "M20 12H5m6 6-6-6 6-6",
+  filter: "M4 6h16M7 12h10M10 18h4",
+  copy: "M9 9V4.5h10.5V15H15M4.5 9H15v10.5H4.5V9Z",
+  eye: "M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Zm9.5 2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
+  edit: "M16.5 3.5 20.5 7.5 8 20H4v-4L16.5 3.5Z",
+  trash: "M4.5 7h15M9 7V4h6v3m-8.5 0 1 14h9l1-14",
+  wallet: "M3.5 7.5h17v12h-17v-12Zm0 0V5h12M16 13.5h2.5",
+  history: "M3.5 12a8.5 8.5 0 1 0 2.7-6.2M3.5 4.5v5h5M12 8v4.5l3 2",
+  settings:
+    "M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4ZM19.4 15a7.7 7.7 0 0 0 .1-1 7.7 7.7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7.7 7.7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6Z",
+  logout: "M9 21H4.5V3H9m5.5 4.5L20 12l-5.5 4.5M20 12H9",
+  verified:
+    "M12 2.5l2.4 1.8 3-.2 1 2.8 2.6 1.5-.8 2.9.8 2.9-2.6 1.5-1 2.8-3-.2L12 21.5l-2.4-1.8-3 .2-1-2.8L3 15.6l.8-2.9L3 9.8l2.6-1.5 1-2.8 3 .2L12 2.5Zm-2.8 11.6 2.3 2.3 4-4.4",
+};
+
+export function Icon({
+  name,
+  size = 20,
+  className = "",
+  strokeWidth = 1.8,
+  filled = false,
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+  strokeWidth?: number;
+  filled?: boolean;
+}) {
+  const isFilled = filled || name === "heart-filled" || name === "token" || name === "star" || name === "fire" || name === "bolt" || name === "gift" || name === "grid" || name === "cards";
+  return (
+    <svg
+      className={className}
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill={isFilled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth={isFilled && name !== "gift" ? 0 : strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}
+
+export function Stars({ value, size = 13 }: { value: number; size?: number }) {
+  return (
+    <span className="inline-flex items-center gap-0.5" aria-label={`${value} из 5`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <svg key={i} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+          <defs>
+            <linearGradient id={`sg-${i}-${size}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={i <= Math.round(value) ? "#FFC33A" : "#E6EAEF"} />
+              <stop offset="100%" stopColor={i <= Math.round(value) ? "#FFA800" : "#E6EAEF"} />
+            </linearGradient>
+          </defs>
+          <path
+            d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3L12 17l-5.7 3.2 1.2-6.3L2.8 9.5l6.4-.8L12 2.8Z"
+            fill={`url(#sg-${i}-${size})`}
+          />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+/** Glossy app-style icon tile generated from a glyph + gradient. */
+export function Logo({
+  glyph,
+  colors,
+  size = 64,
+  radius,
+  className = "",
+}: {
+  glyph: string;
+  colors: [string, string];
+  size?: number;
+  radius?: number;
+  className?: string;
+}) {
+  const id = `lg${glyph.replace(/[^a-zA-Z0-9]/g, "")}${colors[0].replace("#", "")}`;
+  const r = radius ?? Math.round(size * 0.28);
+  const fontSize = glyph.length > 2 ? size * 0.3 : glyph.length > 1 ? size * 0.36 : size * 0.46;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      className={className}
+      aria-hidden="true"
+      style={{ flex: "none" }}
+    >
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0.6" y2="1">
+          <stop offset="0%" stopColor={colors[0]} />
+          <stop offset="100%" stopColor={colors[1]} />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#fff" stopOpacity="0.35" />
+          <stop offset="55%" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="64" height="64" rx={(r / size) * 64} fill={`url(#${id})`} />
+      <rect x="0" y="0" width="64" height="64" rx={(r / size) * 64} fill={`url(#${id}s)`} />
+      <text
+        x="32"
+        y="32"
+        dy="0.36em"
+        textAnchor="middle"
+        fontSize={fontSize * (64 / size)}
+        fontWeight="800"
+        fontFamily="Inter, Manrope, Arial, sans-serif"
+        fill="#fff"
+        letterSpacing="-1"
+      >
+        {glyph}
+      </text>
+    </svg>
+  );
+}

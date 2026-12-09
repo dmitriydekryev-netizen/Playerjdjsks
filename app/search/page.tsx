@@ -1,0 +1,63 @@
+import Link from "next/link";
+import { APPS, LISTINGS, appHref, formatNumber } from "@/lib/catalog";
+import { CatalogView } from "@/components/CatalogView";
+import { Icon, Logo } from "@/lib/icons";
+
+export const metadata = { title: "Поиск" };
+
+export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
+  const query = q.trim();
+  const ql = query.toLowerCase();
+
+  const apps = ql ? APPS.filter((a) => a.name.toLowerCase().includes(ql) || a.slug.includes(ql)) : [];
+  const listings = ql
+    ? LISTINGS.filter(
+        (l) =>
+          l.title.toLowerCase().includes(ql) ||
+          l.appName.toLowerCase().includes(ql) ||
+          l.categoryName.toLowerCase().includes(ql) ||
+          l.sellerSlug.toLowerCase().includes(ql)
+      )
+    : [];
+
+  return (
+    <div className="container-page pt-5">
+      <h1 className="font-extrabold text-[24px] tracking-[-.02em]">
+        {query ? <>Результаты по запросу «{query}»</> : "Поиск по каталогу"}
+      </h1>
+      <p className="text-[13px] text-ink-2 mt-0.5">
+        Найдено {formatNumber(listings.length)} товаров и {apps.length} игр/приложений
+      </p>
+
+      {apps.length > 0 && (
+        <div className="card p-3 mt-3">
+          <div className="text-[11px] font-bold uppercase tracking-wide text-ink-3 mb-2">Игры и приложения</div>
+          <div className="flex gap-2 flex-wrap">
+            {apps.slice(0, 10).map((a) => (
+              <Link key={a.slug} href={appHref(a)} className="flex items-center gap-2 rounded-xl border border-line px-2.5 py-1.5 hover:bg-soft">
+                <Logo glyph={a.glyph} colors={a.colors} size={26} />
+                <span className="text-[12.5px] font-semibold">{a.name}</span>
+                <Icon name="chevron-right" size={13} className="text-ink-3" />
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {query ? (
+        <CatalogView
+          base={listings}
+          title={`Поиск: ${query}`}
+          breadcrumbs={[{ label: "Главная", href: "/" }, { label: "Поиск" }]}
+        />
+      ) : (
+        <div className="card p-10 mt-4 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-soft mx-auto flex items-center justify-center text-ink-3"><Icon name="search" size={28} /></div>
+          <div className="mt-3 font-bold text-[15px]">Введите запрос в поиске сверху</div>
+          <p className="text-[13px] text-ink-2 mt-1">Например: «В-баксы», «Roblox», «ChatGPT», «скины CS2».</p>
+        </div>
+      )}
+    </div>
+  );
+}
