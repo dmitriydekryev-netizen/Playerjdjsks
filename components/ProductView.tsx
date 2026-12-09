@@ -6,6 +6,7 @@ import { Listing, SELLER_BY_SLUG, formatNumber, formatPrice, listingHref, review
 import { Icon, Stars } from "@/lib/icons";
 import { findPromo, promoDiscount, useStore } from "@/lib/store";
 import { ListingCard, ProductImage } from "./ListingCard";
+import { api } from "@/lib/api";
 
 const PAYMENTS = [
   { id: "sbp", label: "СБП", hint: "по номеру телефона" },
@@ -411,8 +412,12 @@ export function ProductView({ listing, related }: { listing: Listing; related: L
                   {["Товар не соответствует описанию", "Подозрение на мошенничество", "Запрещённый товар", "Другое"].map((r) => (
                     <button
                       key={r}
-                      onClick={() => {
+                      onClick={async () => {
+                        // жалоба уходит в модерацию на сервере; локальная запись — для истории в кабинете
+                        const res = await api.report({ target: `listing:${listing.slug}`, kind: "listing", reason: r });
+                        if (!res.ok) return pushToast(res.error, "err");
                         reportListing(listing.slug, r);
+                        pushToast(`Жалоба отправлена в модерацию · №${res.data.ticket.slice(-6)}`);
                         setReportOpen(false);
                       }}
                       className="block w-full rounded-lg border border-line px-2 py-1.5 text-left text-[11.5px] hover:bg-soft"

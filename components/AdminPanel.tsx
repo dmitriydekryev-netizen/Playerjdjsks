@@ -12,15 +12,21 @@ type AdminOrder = { id: string; amount: number; commission: number; status: stri
 type Payout = { id: string; userId: string; amount: number; method: string; requisites: string; status: string; createdAt: string };
 type Dispute = { id: string; orderId: string; reason: string; status: string; createdAt: string };
 type Audit = { id: string; actorId: string | null; action: string; target: string; createdAt: string };
+type Promo = { id: string; code: string; kind: "percent" | "fixed"; value: number; minAmount: number; usageLimit: number; used: number; active: boolean };
+type Review = { id: string; orderId: string; sellerId: string; rating: number; text: string; status: string; createdAt: string };
+type Report = { id: string; target: string; kind: string; reason: string; status: string; createdAt: string };
 type Overview = {
   users: AdminUser[];
   listings: AdminListing[];
   orders: AdminOrder[];
   payouts: Payout[];
   disputes: Dispute[];
+  promos: Promo[];
+  reviews: Review[];
+  reports: Report[];
   audit: Audit[];
   platformRevenue: number;
-  totals: { users: number; sellers: number; listings: number; orders: number; gmv: number; disputes: number; pendingPayouts: number };
+  totals: { users: number; sellers: number; listings: number; orders: number; gmv: number; disputes: number; pendingPayouts: number; reports: number; promos: number };
 };
 
 const TABS = [
@@ -30,6 +36,9 @@ const TABS = [
   { id: "orders", label: "Заказы" },
   { id: "payouts", label: "Выплаты" },
   { id: "disputes", label: "Споры" },
+  { id: "reviews", label: "Отзывы" },
+  { id: "reports", label: "Жалобы" },
+  { id: "promos", label: "Промокоды" },
   { id: "audit", label: "Журнал" },
 ] as const;
 
@@ -56,6 +65,7 @@ export default function AdminPanel() {
   const [denied, setDenied] = useState<null | "auth" | "role">(null);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
+  const [promoForm, setPromoForm] = useState({ code: "", kind: "percent" as "percent" | "fixed", value: "10", minAmount: "0", usageLimit: "100" });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -141,6 +151,7 @@ export default function AdminPanel() {
             {x.label}
             {x.id === "payouts" && t.pendingPayouts > 0 && <span className="ml-1 text-bad">{t.pendingPayouts}</span>}
             {x.id === "disputes" && t.disputes > 0 && <span className="ml-1 text-bad">{t.disputes}</span>}
+            {x.id === "reports" && t.reports > 0 && <span className="ml-1 text-bad">{t.reports}</span>}
           </button>
         ))}
       </div>
@@ -312,6 +323,96 @@ export default function AdminPanel() {
             </div>
           ))}
           {data.disputes.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Открытых споров нет</div>}
+        </div>
+      )}
+
+      {tab === "reviews" && (
+        <div className="mt-3 space-y-2">
+          {data.reviews.map((r) => (
+            <div key={r.id} className="card p-3">
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <span className="font-bold">{"★".repeat(r.rating)}<span className="text-ink-3">{"☆".repeat(5 - r.rating)}</span></span>
+                <span className="font-mono text-[11px] text-ink-3">{r.orderId}</span>
+                <span className="chip ml-auto !px-2 !py-0.5 !text-[10.5px]">{r.status === "published" ? "Опубликован" : "Скрыт"}</span>
+              </div>
+              <p className="mt-1 text-[12.5px] text-ink-2">{r.text}</p>
+              <div className="mt-2 flex gap-1.5">
+                <button
+                  onClick={() => void act("/api/admin/reviews", { reviewId: r.id, status: r.status === "published" ? "hidden" : "published" }, r.status === "published" ? "Отзыв скрыт" : "Отзыв восстановлен")}
+                  className="btn btn-outline h-8 px-2.5 text-[11.5px]"
+                >
+                  {r.status === "published" ? "Скрыть" : "Опубликовать"}
+                </button>
+              </div>
+            </div>
+          ))}
+          {data.reviews.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Отзывов пока нет</div>}
+        </div>
+      )}
+
+      {tab === "reports" && (
+        <div className="mt-3 space-y-2">
+          {data.reports.map((r) => (
+            <div key={r.id} className="card p-3">
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <span className="font-bold">{r.kind}</span>
+                <span className="truncate font-mono text-[11px] text-ink-3">{r.target}</span>
+                <span className="chip ml-auto !px-2 !py-0.5 !text-[10.5px]">{r.status === "open" ? "Открыта" : "Закрыта"}</span>
+              </div>
+              <p className="mt-1 text-[12.5px] text-ink-2">{r.reason}</p>
+              {r.status === "open" && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button onClick={() => void act("/api/admin/reports", { reportId: r.id, action: "resolve" }, "Жалоба закрыта")} className="btn btn-primary h-8 px-2.5 text-[11.5px]">Закрыть</button>
+                  <button onClick={() => void act("/api/admin/reports", { reportId: r.id, action: "blockSeller" }, "Продавец заблокирован, объявление скрыто")} className="btn btn-ghost h-8 px-2.5 text-[11.5px] text-bad">Заблокировать продавца</button>
+                </div>
+              )}
+            </div>
+          ))}
+          {data.reports.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Жалоб нет</div>}
+        </div>
+      )}
+
+      {tab === "promos" && (
+        <div className="mt-3 space-y-3">
+          <div className="card p-3">
+            <div className="text-[12.5px] font-bold">Новый промокод</div>
+            <div className="mt-2 grid gap-2 sm:grid-cols-5">
+              <input value={promoForm.code} onChange={(e) => setPromoForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} placeholder="КОД" className="h-9 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400" />
+              <select value={promoForm.kind} onChange={(e) => setPromoForm((f) => ({ ...f, kind: e.target.value as "percent" | "fixed" }))} className="h-9 rounded-lg border border-line px-2 text-[12.5px]">
+                <option value="percent">процент</option>
+                <option value="fixed">рубли</option>
+              </select>
+              <input value={promoForm.value} onChange={(e) => setPromoForm((f) => ({ ...f, value: e.target.value.replace(/\D/g, "") }))} placeholder="скидка" className="h-9 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400" />
+              <input value={promoForm.minAmount} onChange={(e) => setPromoForm((f) => ({ ...f, minAmount: e.target.value.replace(/\D/g, "") }))} placeholder="от суммы" className="h-9 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400" />
+              <input value={promoForm.usageLimit} onChange={(e) => setPromoForm((f) => ({ ...f, usageLimit: e.target.value.replace(/\D/g, "") }))} placeholder="лимит" className="h-9 rounded-lg border border-line px-2.5 text-[12.5px] outline-none focus:border-brand-400" />
+            </div>
+            <button
+              onClick={() =>
+                void act(
+                  "/api/admin/promos",
+                  { action: "create", ...promoForm, value: Number(promoForm.value), minAmount: Number(promoForm.minAmount), usageLimit: Number(promoForm.usageLimit) },
+                  "Промокод создан"
+                )
+              }
+              className="btn btn-primary mt-2 h-9 px-4 text-[12.5px]"
+            >
+              Создать
+            </button>
+          </div>
+          {data.promos.map((p) => (
+            <div key={p.id} className="card flex flex-wrap items-center gap-2 p-3 text-[12px]">
+              <span className="font-mono font-bold">{p.code}</span>
+              <span>{p.kind === "percent" ? `${p.value}%` : `${formatPrice(p.value)}`}</span>
+              <span className="text-ink-3">от {formatPrice(p.minAmount)} · {p.used}/{p.usageLimit}</span>
+              <button
+                onClick={() => void act("/api/admin/promos", { action: "toggle", promoId: p.id }, p.active ? "Промокод выключен" : "Промокод включён")}
+                className={`btn ml-auto h-8 px-2.5 text-[11.5px] ${p.active ? "btn-outline" : "btn-ghost"}`}
+              >
+                {p.active ? "Выключить" : "Включить"}
+              </button>
+            </div>
+          ))}
+          {data.promos.length === 0 && <div className="card p-6 text-center text-[12.5px] text-ink-2">Промокодов нет</div>}
         </div>
       )}
 

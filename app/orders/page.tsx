@@ -161,6 +161,7 @@ export default function OrdersPage() {
 
 function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onToggle: () => void }) {
   const { confirmOrder, cancelOrder, sendMessage, addReview, sendSupport, pushToast } = useStore();
+  const session = useSession();
   const [msg, setMsg] = useState("");
   const [rating, setRating] = useState(5);
   const [reviewText, setReviewText] = useState("");
@@ -250,7 +251,18 @@ function OrderCard({ order, open, onToggle }: { order: Order; open: boolean; onT
                   </div>
                   <textarea value={reviewText} onChange={(e) => setReviewText(e.target.value)} placeholder="Расскажите, как прошла сделка…" className="mt-2 w-full h-16 rounded-lg border border-line p-2 text-[12.5px] outline-none focus:border-brand-400" />
                   <button
-                    onClick={() => { if (!reviewText.trim()) { pushToast("Напишите пару слов о сделке", "err"); return; } addReview(order.id, rating, reviewText); setReviewText(""); }}
+                    onClick={async () => {
+                      if (reviewText.trim().length < 5) return pushToast("Напишите пару слов о сделке (минимум 5 символов)", "err");
+                      // отзыв по серверному заказу публикуется только после проверки владельца и статуса
+                      const serverOrder = session.orders.find((o) => o.items.some((i) => i.title === order.items[0]?.title) && o.status === "completed");
+                      if (serverOrder) {
+                        const res = await api.leaveReview({ orderId: serverOrder.id, rating, text: reviewText });
+                        if (!res.ok) return pushToast(res.error, "err");
+                        pushToast("Отзыв опубликован");
+                      }
+                      addReview(order.id, rating, reviewText);
+                      setReviewText("");
+                    }}
                     className="btn btn-primary h-9 px-4 text-[12.5px] mt-2"
                   >
                     Опубликовать отзыв

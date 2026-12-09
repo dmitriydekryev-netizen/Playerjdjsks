@@ -43,6 +43,10 @@ export const api = {
   updateListing: (id: string, p: Partial<{ price: number; quantity: number; status: string; title: string; description: string }>) =>
     request<{ listing: ServerListing }>(`/api/listings/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(p) }),
   deleteListing: (id: string) => request<Record<string, never>>(`/api/listings/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  validatePromo: (code: string, amount: number) => request<{ code: string; discount: number }>("/api/promos/validate", { method: "POST", body: JSON.stringify({ code, amount }) }),
+  leaveReview: (p: { orderId: string; rating: number; text: string }) => request<{ review: { id: string } }>("/api/reviews", { method: "POST", body: JSON.stringify(p) }),
+  report: (p: { target: string; kind: "listing" | "chat" | "user" | "review"; reason: string }) =>
+    request<{ ticket: string }>("/api/reports", { method: "POST", body: JSON.stringify(p) }),
 };
 
 export type ServerUser = {

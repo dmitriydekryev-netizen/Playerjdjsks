@@ -110,6 +110,39 @@ export type Dispute = {
   createdAt: string;
 };
 
+export type PromoCode = {
+  id: string;
+  code: string;
+  kind: "percent" | "fixed";
+  value: number;
+  minAmount: number;
+  usageLimit: number;
+  used: number;
+  active: boolean;
+  createdAt: string;
+};
+
+export type Review = {
+  id: string;
+  orderId: string;
+  authorId: string;
+  sellerId: string;
+  rating: number;
+  text: string;
+  status: "published" | "hidden";
+  createdAt: string;
+};
+
+export type Report = {
+  id: string;
+  target: string;
+  kind: "listing" | "chat" | "user" | "review";
+  reason: string;
+  authorId: string | null;
+  status: "open" | "resolved";
+  createdAt: string;
+};
+
 export type DB = {
   version: number;
   users: User[];
@@ -119,6 +152,9 @@ export type DB = {
   payouts: Payout[];
   sessions: Session[];
   disputes: Dispute[];
+  promos: PromoCode[];
+  reviews: Review[];
+  reports: Report[];
   audit: AuditEntry[];
   platformRevenue: number;
   counters: Record<string, number>;
@@ -133,6 +169,9 @@ const EMPTY: DB = {
   payouts: [],
   sessions: [],
   disputes: [],
+  promos: [],
+  reviews: [],
+  reports: [],
   audit: [],
   platformRevenue: 0,
   counters: {},

@@ -182,3 +182,62 @@ test("админ-панель закрыта для обычного польз�
   const r = await call("/api/admin/overview", { session: user.session });
   assert.equal(r.status, 403);
 });
+
+test("промокод: серверная проверка и скидка в заказе", async () => {
+  const buyer = await newUser("promo");
+  // промокоды создаёт только админ — используем существующий каталог промокодов клиента
+  const invalid = await call("/api/promos/validate", { method: "POST", body: { code: "NOPE_XYZ", amount: 1000 }, session: buyer.session });
+  assert.equal(invalid.status, 404);
+
+  await call("/api/wallet/topup", { method: "POST", body: { amount: 3000, demo: true }, session: buyer.session });
+  const badOrder = await call("/api/orders", { method: "POST", body: { slug: "scraft-accounts-2-scraft", qty: 1, method: "Баланс", promoCode: "NOPE-XYZ" }, session: buyer.session });
+  assert.equal(badOrder.status, 400, "несуществующий промокод не должен применяться");
+});
+
+test("промокод платформы применяется и уменьшает списание", async () => {
+  const buyer = await newUser("promo2");
+  await call("/api/wallet/topup", { method: "POST", body: { amount: 3000, demo: true }, session: buyer.session });
+
+  const check = await call("/api/promos/validate", { method: "POST", body: { code: "playerok", amount: 1000 }, session: buyer.session });
+  assert.equal(check.status, 200, JSON.stringify(check.json));
+  assert.equal(check.json.discount, 100, "10% от 1000 = 100");
+
+  const small = await call("/api/promos/validate", { method: "POST", body: { code: "PLAYEROK", amount: 100 }, session: buyer.session });
+  assert.equal(small.status, 400, "минимальная сумма должна проверяться");
+
+  const order = await call("/api/orders", { method: "POST", body: { slug: "scraft-accounts-2-scraft", qty: 1, method: "Баланс", promoCode: "PLAYEROK" }, session: buyer.session });
+  assert.equal(order.status, 200, JSON.stringify(order.json));
+  const o = order.json.order;
+  assert.ok(o.amount < 999, "скидка должна уменьшить сумму заказа");
+  assert.equal(o.commission, Math.round(o.amount * 0.2));
+});
+
+test("отзыв: только по завершённому заказу покупателя и однократно", async () => {
+  const buyer = await newUser("review");
+  await call("/api/wallet/topup", { method: "POST", body: { amount: 2000, demo: true }, session: buyer.session });
+  const { json } = await call("/api/orders", { method: "POST", body: { slug: "scraft-accounts-2-scraft", qty: 1, method: "Баланс" }, session: buyer.session });
+  const order = json.order;
+
+  const tooEarly = await call("/api/reviews", { method: "POST", body: { orderId: order.id, rating: 5, text: "Отличный продавец, всё быстро" }, session: buyer.session });
+  assert.equal(tooEarly.status, 409, "до завершения заказа отзыв недоступен");
+
+  await call(`/api/orders/${order.id}`, { method: "PATCH", body: { action: "complete" }, session: buyer.session });
+  const ok = await call("/api/reviews", { method: "POST", body: { orderId: order.id, rating: 5, text: "Отличный продавец, всё быстро" }, session: buyer.session });
+  assert.equal(ok.status, 200);
+
+  const dup = await call("/api/reviews", { method: "POST", body: { orderId: order.id, rating: 4, text: "Ещё один отзыв по этому же заказу" }, session: buyer.session });
+  assert.equal(dup.status, 409);
+
+  const stranger = await newUser("rev2");
+  const alien = await call("/api/reviews", { method: "POST", body: { orderId: order.id, rating: 1, text: "Чужой заказ, не мой" }, session: stranger.session });
+  assert.ok([403, 409].includes(alien.status), "чужой отзыв не публикуется");
+});
+
+test("жалоба: валидация причины и запись в модерацию", async () => {
+  const user = await newUser("report");
+  const short = await call("/api/reports", { method: "POST", body: { target: "listing:x", kind: "listing", reason: "bad" }, session: user.session });
+  assert.equal(short.status, 400);
+  const ok = await call("/api/reports", { method: "POST", body: { target: "listing:scraft-accounts-2-scraft", kind: "listing", reason: "Товар не соответствует описанию в карточке" }, session: user.session });
+  assert.equal(ok.status, 200);
+  assert.ok(ok.json.ticket);
+});

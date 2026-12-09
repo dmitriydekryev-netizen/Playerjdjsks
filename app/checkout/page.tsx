@@ -7,6 +7,7 @@ import { findPromo, promoDiscount, useStore } from "@/lib/store";
 import { formatPrice } from "@/lib/catalog";
 import { Icon } from "@/lib/icons";
 import { ProductImage } from "@/components/ListingCard";
+import { api } from "@/lib/api";
 
 const METHODS = [
   { id: "sbp", label: "СБП", sub: "Без комиссии", icon: "bolt" as const },
@@ -235,9 +236,16 @@ export default function CheckoutPage() {
                 className="h-9 flex-1 rounded-lg border border-line px-2.5 text-[12.5px] uppercase outline-none focus:border-brand-400"
               />
               <button
-                onClick={() => {
+                onClick={async () => {
+                  // серверная проверка лимитов и срока действия промокода
+                  const server = await api.validatePromo(promo, cartTotal);
+                  if (server.ok) {
+                    setPromoError("");
+                    applyPromo(server.data.code);
+                    return;
+                  }
                   const found = findPromo(promo);
-                  if (!found) { setPromoError("Промокод не найден"); return; }
+                  if (!found) { setPromoError(server.error); return; }
                   if (cartTotal < found.min) { setPromoError(`Действует от ${formatPrice(found.min)}`); return; }
                   setPromoError("");
                   applyPromo(promo);

@@ -12,6 +12,7 @@
 
 import { addLedger, id, now, pushAudit, read, transaction, type DB, type Listing, type Order, type OrderStatus } from "./store";
 import { ensureCatalogListing } from "./catalogSync";
+import { ensureDefaultPromos } from "./promos";
 
 export const COMMISSION_RATE = 0.2;
 export const MIN_PAYOUT = 500;
@@ -33,6 +34,7 @@ export async function createCatalogOrder(input: {
   qty: number;
   paymentMethod: string;
   idempotencyKey?: string | null;
+  promoCode?: string | null;
 }): Promise<Order> {
   const listingId = await transaction((db) => ensureCatalogListing(db, input.slug));
   if (!listingId) throw new DomainError(404, "Товар не найден");
@@ -51,6 +53,7 @@ export type CreateOrderInput = {
   qty: number;
   paymentMethod: string;
   idempotencyKey?: string | null;
+  promoCode?: string | null;
 };
 
 /** Создать заказ: проверка остатков, списание, эскроу. */
@@ -72,8 +75,23 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     if (!buyer) throw new DomainError(401, "Покупатель не найден");
     if (buyer.blocked) throw new DomainError(403, "Аккаунт заблокирован");
 
-    const amount = listing.price * input.qty;
+    const gross = listing.price * input.qty;
+    ensureDefaultPromos(db);
+
+    // промокод проверяется и применяется на сервере, клиент не может подменить скидку
+    let discount = 0;
+    let promo: (typeof db.promos)[number] | undefined;
+    if (input.promoCode) {
+      const code = input.promoCode.trim().toUpperCase();
+      promo = db.promos.find((p) => p.code === code);
+      if (!promo || !promo.active) throw new DomainError(400, "Промокод недействителен");
+      if (promo.used >= promo.usageLimit) throw new DomainError(409, "Лимит использований промокода исчерпан");
+      if (gross < promo.minAmount) throw new DomainError(400, `Промокод действует от ${promo.minAmount} ₽`);
+      discount = promo.kind === "percent" ? Math.round((gross * promo.value) / 100) : Math.min(promo.value, gross);
+    }
+    const amount = Math.max(1, gross - discount);
     if (buyer.balance < amount) throw new DomainError(402, "Недостаточно средств на балансе. Пополните баланс.");
+    if (promo) promo.used += 1;
 
     const commission = Math.round(amount * COMMISSION_RATE);
     const order: Order = {
@@ -89,7 +107,13 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       idempotencyKey: input.idempotencyKey ?? null,
       createdAt: now(),
       updatedAt: now(),
-      timeline: [{ at: now(), status: "paid", note: "Оплачено, деньги удерживаются площадкой" }],
+      timeline: [
+        {
+          at: now(),
+          status: "paid",
+          note: discount > 0 ? `Оплачено со скидкой ${discount} ₽, деньги удерживаются площадкой` : "Оплачено, деньги удерживаются площадкой",
+        },
+      ],
     };
 
     // списание с покупателя в эскроу-холд

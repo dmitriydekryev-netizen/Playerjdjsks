@@ -14,6 +14,9 @@ export async function GET() {
       orders: db.orders,
       payouts: db.payouts,
       disputes: db.disputes,
+      promos: db.promos,
+      reviews: db.reviews.slice(0, 100),
+      reports: db.reports,
       audit: db.audit.slice(0, 100),
       platformRevenue: db.platformRevenue,
       totals: {
@@ -24,6 +27,8 @@ export async function GET() {
         gmv: db.orders.filter((o) => o.status !== "cancelled" && o.status !== "refunded").reduce((a, o) => a + o.amount, 0),
         disputes: db.disputes.filter((d) => d.status === "open").length,
         pendingPayouts: db.payouts.filter((p) => p.status === "pending").length,
+        reports: db.reports.filter((r) => r.status === "open").length,
+        promos: db.promos.filter((p) => p.active).length,
       },
     }));
     return NextResponse.json({ ok: true, ...data });

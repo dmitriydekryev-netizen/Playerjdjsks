@@ -23,13 +23,14 @@ export async function POST(req: Request) {
   try {
     if (!rateLimit(clientKey(req, "order"), 60, 60_000)) throw new DomainError(429, "Слишком много запросов");
     const user = await requireUser();
-    const data = await body<{ listingId?: string; slug?: string; qty?: number; method?: string; idempotencyKey?: string }>(req);
+    const data = await body<{ listingId?: string; slug?: string; qty?: number; method?: string; idempotencyKey?: string; promoCode?: string }>(req);
     if (!data.listingId && !data.slug) throw new DomainError(400, "Не указан товар");
     const common = {
       buyerId: user.id,
       qty: Number(data.qty || 1),
       paymentMethod: (data.method || "balance").slice(0, 40),
       idempotencyKey: data.idempotencyKey?.slice(0, 80) || null,
+      promoCode: data.promoCode?.slice(0, 24) || null,
     };
     const order = data.slug
       ? await createCatalogOrder({ ...common, slug: data.slug })
