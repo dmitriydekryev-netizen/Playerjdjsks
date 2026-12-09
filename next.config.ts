@@ -21,6 +21,11 @@ const csp = [
   "object-src 'none'",
 ].join("; ");
 
+/**
+ * В production файловая БД недоступна (read-only файловая система), поэтому
+ * разделы, которые пишут данные, показывают честное состояние «нужен бэкенд БД»
+ * вместо падения. Проверка — на сервере, в lib/server/store.ts.
+ */
 const securityHeaders = [
   { key: "Content-Security-Policy", value: csp },
   { key: "X-Frame-Options", value: "DENY" },

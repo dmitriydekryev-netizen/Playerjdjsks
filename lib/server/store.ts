@@ -166,7 +166,17 @@ async function readRaw(): Promise<DB> {
   }
 }
 
+function storageUnavailable(): never {
+  throw new Error(
+    "Серверное хранилище не настроено: на serverless-хостинге нужен бэкенд БД. " +
+      "Подключите Vercel KV / Upstash Redis и задайте UPSTASH_REDIS_REST_URL и UPSTASH_REDIS_REST_TOKEN."
+  );
+}
+
+const isServerlessReadOnly = Boolean(process.env.VERCEL) && !(upstashUrl && upstashToken);
+
 async function writeRaw(db: DB): Promise<void> {
+  if (isServerlessReadOnly) storageUnavailable();
   if (upstashUrl && upstashToken) {
     const res = await fetch(`${upstashUrl}/set/${encodeURIComponent(KEY)}`, {
       method: "POST",

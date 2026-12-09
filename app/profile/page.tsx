@@ -7,7 +7,7 @@ import { formatPrice, formatNumber, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 
 export default function ProfilePage() {
-  const { ready, state, topUpBalance, pushToast, addTokens, updateProfile, claimDaily } = useStore();
+  const { ready, state, pushToast, addTokens, updateProfile, claimDaily } = useStore();
   const [tab, setTab] = useState<"overview" | "settings" | "wallet">("overview");
   const [draft, setDraft] = useState({ name: "", email: "", bio: "" });
   const [loaded, setLoaded] = useState(false);
@@ -138,11 +138,11 @@ export default function ProfilePage() {
             <div className="text-[30px] font-extrabold mt-1">{formatPrice(u.balance)}</div>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[500, 1000, 2000].map((n) => (
-                <button key={n} onClick={() => topUpBalance(n)} className="btn btn-ghost h-10 text-[12.5px]">+{formatPrice(n)}</button>
+                <button key={n} onClick={() => { window.location.href = "/wallet"; }} className="btn btn-ghost h-10 text-[12.5px]">+{formatPrice(n)}</button>
               ))}
             </div>
             <div className="mt-3 text-[12px] text-ink-2 leading-relaxed">
-              Баланс можно использовать для оплаты заказов без комиссии. Пополнение мгновенное.
+              Баланс можно использовать для оплаты заказов без комиссии. Пополнение — через платёжную систему в разделе «Кошелёк».
             </div>
           </div>
           <div className="card p-5">
