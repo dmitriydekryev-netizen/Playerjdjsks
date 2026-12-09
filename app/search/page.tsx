@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { APPS, LISTINGS, appHref, formatNumber } from "@/lib/catalog";
+import { APPS, LISTINGS, appHref, formatNumber, plural } from "@/lib/catalog";
 import { CatalogView } from "@/components/CatalogView";
 import { Icon, Logo } from "@/lib/icons";
 
@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         {query ? <>Результаты по запросу «{query}»</> : "Поиск по каталогу"}
       </h1>
       <p className="text-[13px] text-ink-2 mt-0.5">
-        Найдено {formatNumber(listings.length)} товаров и {apps.length} игр/приложений
+        Найдено {formatNumber(listings.length)} {plural(listings.length, ["товар", "товара", "товаров"])} и {apps.length} {plural(apps.length, ["игра/приложение", "игры/приложения", "игр/приложений"])}
       </p>
 
       {apps.length > 0 && (

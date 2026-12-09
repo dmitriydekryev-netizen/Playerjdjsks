@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { APP_BY_SLUG, APPS, CATEGORY_ACCUSATIVE, LISTINGS, categoriesForApp, listingsForApp, totalListingsForApp, formatNumber } from "@/lib/catalog";
+import { APP_BY_SLUG, APPS, CATEGORY_ACCUSATIVE, LISTINGS, plural, categoriesForApp, listingsForApp, totalListingsForApp, formatNumber } from "@/lib/catalog";
 import { CatalogView } from "@/components/CatalogView";
 import { Icon, Logo } from "@/lib/icons";
 
@@ -36,7 +36,7 @@ export default async function AppCategoryPage({ params }: { params: Promise<{ sl
           <div className="min-w-0 flex-1">
             <h1 className="text-white font-extrabold text-[24px] sm:text-[32px] tracking-[-.02em] leading-tight">{app.name}</h1>
             <p className="text-white/85 text-[12px] sm:text-[14px] mt-1">
-              {formatNumber(totalListingsForApp(app.slug))} товаров · {cats.length} категорий · автовыдача 24/7
+              {formatNumber(totalListingsForApp(app.slug))} {plural(totalListingsForApp(app.slug), ["товар", "товара", "товаров"])} · {cats.length} {plural(cats.length, ["категория", "категории", "категорий"])} · автовыдача 24/7
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {app.platforms.map((p) => (

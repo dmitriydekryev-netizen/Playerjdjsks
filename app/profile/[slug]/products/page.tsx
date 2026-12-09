@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LISTINGS, SELLERS, SELLER_BY_SLUG, formatNumber, formatPrice } from "@/lib/catalog";
+import { LISTINGS, SELLERS, SELLER_BY_SLUG, formatNumber, formatPrice, plural } from "@/lib/catalog";
 import { Icon, Stars } from "@/lib/icons";
 import { ListingCard } from "@/components/ListingCard";
 
@@ -52,7 +52,7 @@ export default async function SellerProductsPage({ params }: { params: Promise<{
         </div>
       </div>
 
-      <p className="text-[13px] text-ink-2 mt-3">Всего {products.length} товаров от продавца</p>
+      <p className="text-[13px] text-ink-2 mt-3">Всего {products.length} {plural(products.length, ["товар", "товара", "товаров"])} от продавца</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-x-4 gap-y-6 mt-3">
         {products.map((l) => <ListingCard key={l.slug} listing={l} />)}
       </div>

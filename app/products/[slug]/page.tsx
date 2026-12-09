@@ -20,8 +20,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const listing = LISTING_BY_SLUG[slug];
   if (!listing) notFound();
-  const related = LISTINGS.filter(
-    (l) => l.slug !== listing.slug && (l.appSlug === listing.appSlug || l.categorySlug === listing.categorySlug)
-  ).slice(0, 8);
+  const others = LISTINGS.filter((l) => l.slug !== listing.slug);
+  const related = [
+    ...others.filter((l) => l.appSlug === listing.appSlug && l.categorySlug === listing.categorySlug),
+    ...others.filter((l) => l.appSlug === listing.appSlug && l.categorySlug !== listing.categorySlug),
+    ...others.filter((l) => l.appSlug !== listing.appSlug && l.categorySlug === listing.categorySlug),
+  ].slice(0, 8);
   return <ProductView listing={listing} related={related} />;
 }

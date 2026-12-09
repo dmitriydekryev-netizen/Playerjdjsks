@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useStore } from "@/lib/store";
-import { LISTING_BY_SLUG } from "@/lib/catalog";
+import { LISTING_BY_SLUG, plural } from "@/lib/catalog";
 import { ListingCard } from "@/components/ListingCard";
 import { Icon } from "@/lib/icons";
 
@@ -14,7 +14,7 @@ export default function FavoritesPage() {
   return (
     <div className="container-page pt-5">
       <h1 className="font-extrabold text-[26px] tracking-[-.02em]">Избранное</h1>
-      <p className="text-[13px] text-ink-2 mt-0.5">{items.length} товаров сохранено</p>
+      <p className="text-[13px] text-ink-2 mt-0.5">{items.length} {plural(items.length, ["товар", "товара", "товаров"])} в избранном</p>
 
       {items.length === 0 ? (
         <div className="card p-10 mt-4 text-center">
