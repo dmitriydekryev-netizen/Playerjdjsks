@@ -14,6 +14,11 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 
+/** scrypt-хеш пароля (дублирует lib/server/auth, чтобы не было цикла импортов). */
+function seedPassword(password: string, salt: string) {
+  return crypto.scryptSync(password, salt, 32).toString("hex");
+}
+
 export type Role = "user" | "seller" | "moderator" | "admin";
 
 export type User = {
@@ -202,6 +207,34 @@ const EMPTY: DB = {
   counters: {},
 };
 
+/**
+ * Демо-администратор. Создаётся на пустой БД, чтобы владельцу стенда не нужно
+ * было проходить первичную настройку. На реальной БД (Upstash) стреляет только
+ * один раз — дальше аккаунт живёт в базе, а пароль меняется.
+ * Отключается переменной PLAYEROK_DEMO_ADMIN=0.
+ */
+export const DEMO_ADMIN_EMAIL = "admin@playerok.demo";
+export const DEMO_ADMIN_PASSWORD = "PlayerokAdmin2026";
+
+function seedDemoAdmin(db: DB) {
+  if (process.env.PLAYEROK_DEMO_ADMIN === "0") return;
+  if (db.users.some((u) => u.email === DEMO_ADMIN_EMAIL)) return;
+  if (db.users.some((u) => u.role === "admin")) return;
+  const salt = crypto.randomBytes(16).toString("hex");
+  db.users.push({
+    id: "usr_admin_demo",
+    email: DEMO_ADMIN_EMAIL,
+    name: "Admin",
+    role: "admin",
+    passwordHash: seedPassword(DEMO_ADMIN_PASSWORD, salt),
+    salt,
+    balance: 0,
+    held: 0,
+    blocked: false,
+    createdAt: new Date().toISOString(),
+  });
+}
+
 // ---------------------------------------------------------------- storage
 
 const KEY = process.env.PLAYEROK_DB_KEY || "playerok:db:v1";
@@ -296,6 +329,7 @@ export function transaction<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
     for (const k of Object.keys(EMPTY) as (keyof DB)[]) {
       if (db[k] === undefined) (db as unknown as Record<string, unknown>)[k] = structuredClone(EMPTY[k]);
     }
+    seedDemoAdmin(db);
     const result = await fn(db);
     await writeRaw(db);
     return result;
@@ -308,6 +342,7 @@ export function transaction<T>(fn: (db: DB) => T | Promise<T>): Promise<T> {
 /** Только чтение (без записи). */
 export async function read<T>(fn: (db: DB) => T): Promise<T> {
   const db = await readRaw();
+  seedDemoAdmin(db);
   return fn(db);
 }
 

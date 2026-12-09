@@ -134,7 +134,13 @@ npm test    # интеграционные тесты API (BASE_URL по умо�
 - `POST /api/admin/bootstrap` теперь принимает либо `BOOTSTRAP_TOKEN`, либо `PLAYEROK_SETUP_CODE` (по умолчанию `PLAYEROK-SETUP`, переменная окружения задана на Vercel); после первого админа — 409.
 - `components/AdminPanel.tsx`: метрики (+ «Новых за 7 дней», «Открытых жалоб»), блок «Требует внимания» со счётчиками и переходом в раздел, поиск во всех разделах, пагинация «Показать ещё», детали спора (сумма, покупатель и продавец с e-mail), роли/блокировки, выплаты, отзывы, жалобы, промокоды, журнал аудита.
 
-**Доступ:** `https://playerok-clone-two.vercel.app/admin/setup` → код `PLAYEROK-SETUP`, e-mail `admin@playerok.demo`, пароль `PlayerokAdmin2026` → создаётся админ и сразу открывается `/admin`.
+**Доступ (сразу рабочий, без настройки):**
+- адрес входа: `https://playerok-clone-two.vercel.app/auth`
+- e-mail: `admin@playerok.demo`
+- пароль: `PlayerokAdmin2026`
+- после входа → `https://playerok-clone-two.vercel.app/admin`
+
+Демо-админ засевается в хранилище автоматически на пустой базе (`seedDemoAdmin` в `lib/server/store.ts`), отключается `PLAYEROK_DEMO_ADMIN=0`. Если админ уже есть в БД (например, создан через `/admin/setup`), засев не выполняется. Сменить пароль — в `/settings` → «Безопасность».
 
 ### 4. Демо-хранилище на serverless
 `lib/server/store.ts`: без `UPSTASH_REDIS_REST_URL/_TOKEN` на Vercel данные держатся в памяти процесса (`globalThis`), а не падают с 503 — регистрация, вход, чаты и админка работают. Данные недолговечны (сбрасываются при холодном старте): для постоянного хранения нужен Upstash/Vercel KV.
