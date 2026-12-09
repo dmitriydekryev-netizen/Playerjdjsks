@@ -25,6 +25,10 @@ export default function SellerPage() {
   const [tab, setTab] = useState<"products" | "orders" | "stats">("products");
 
   const mine = useMemo(() => state.customListings, [state.customListings]);
+  const serverSales = useMemo(
+    () => (session.serverUser ? session.orders.filter((o) => o.sellerId === session.serverUser?.id) : []),
+    [session.orders, session.serverUser]
+  );
 
   /* Объявления, созданные через серверное API (реальные записи в БД). */
   const loadServerListings = useCallback(async () => {
@@ -284,6 +288,61 @@ export default function SellerPage() {
                       </div>
                     );
                   })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {tab === "orders" && (
+            <div className="card mt-3 overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-line p-3">
+                <span className="text-[12.5px] font-extrabold">Заказы с сервера</span>
+                <span className="rounded bg-[#E8F7EE] px-1.5 py-0.5 text-[10px] font-bold text-good">эскроу</span>
+                {session.serverUser && (
+                  <span className="ml-auto text-[11px] text-ink-3">{`${serverSales.length} ${plural(serverSales.length, ["заказ", "заказа", "заказов"])}`}</span>
+                )}
+              </div>
+              {!session.serverUser ? (
+                <div className="p-5 text-[12.5px] text-ink-2">
+                  <Link href="/auth" className="font-bold text-brand-600">Войдите</Link> — продажи из БД с удержанием средств появятся здесь.
+                </div>
+              ) : serverSales.length === 0 ? (
+                <div className="p-5 text-[12.5px] text-ink-2">Продаж через сервер пока нет.</div>
+              ) : (
+                <div className="divide-y divide-line">
+                  {serverSales.map((o) => (
+                    <div key={o.id} className="flex flex-wrap items-center gap-2 p-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="text-[12.5px] font-bold">{o.items.map((i) => i.title).join(", ")}</div>
+                        <div className="text-[11px] text-ink-3">
+                          {`${formatPrice(o.amount)} · комиссия ${formatPrice(o.commission)} · к выплате ${formatPrice(o.payout)}`}
+                        </div>
+                      </div>
+                      <span className={`rounded-md px-2 py-0.5 text-[10.5px] font-bold ${
+                        o.status === "completed" ? "bg-[#E8F7EE] text-good"
+                          : o.status === "delivered" ? "bg-blue-100 text-blue-800"
+                          : o.status === "disputed" ? "bg-red-100 text-bad"
+                          : o.status === "refunded" ? "bg-soft text-ink-2"
+                          : "bg-amber-100 text-amber-800"
+                      }`}>
+                        {o.status === "completed" ? "Завершён" : o.status === "delivered" ? "Выдан" : o.status === "disputed" ? "Спор" : o.status === "refunded" ? "Возврат" : "Ждёт выдачи"}
+                      </span>
+                      {o.status === "paid" && (
+                        <button
+                          onClick={async () => {
+                            const res = await api.orderAction(o.id, "deliver");
+                            if (!res.ok) return pushToast(res.error, "err");
+                            pushToast("Товар отмечен как выданный — ждём подтверждения покупателя");
+                            void session.reloadOrders();
+                          }}
+                          className="btn btn-primary h-8 px-2.5 text-[11.5px]"
+                        >
+                          Подтвердить выдачу
+                        </button>
+                      )}
+                      <Link href="/chats" className="btn btn-ghost h-8 px-2.5 text-[11.5px]">Чат</Link>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

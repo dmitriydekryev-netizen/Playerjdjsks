@@ -8,15 +8,16 @@ import { formatPrice } from "@/lib/catalog";
 
 export default function ReferralPage() {
   const { pushToast, state, registerReferral } = useStore();
-  const [link, setLink] = useState("https://playerok-clone-two.vercel.app/r/PLAYER");
+  const origin = (process.env.NEXT_PUBLIC_SITE_URL || "https://playerok-clone-two.vercel.app").replace(/\/$/, "");
+  const [link, setLink] = useState(`${origin}/r/player`);
   const [nick, setNick] = useState("");
   const invited = state.referral.invited;
   const earned = state.referral.earned;
 
   useEffect(() => {
     const code = (state.user?.name ?? "player").toLowerCase().replace(/[^a-z0-9]/g, "") || "player";
-    setLink(`https://playerok-clone-two.vercel.app/r/${code}${code.length ? "" : "player"}`);
-  }, [state.user]);
+    setLink(`${origin}/r/${code || "player"}`);
+  }, [state.user, origin]);
 
   const copy = async () => {
     try {

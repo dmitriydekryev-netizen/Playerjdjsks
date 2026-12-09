@@ -3,6 +3,8 @@ import { LISTINGS, LISTING_BY_SLUG } from "@/lib/catalog";
 import { ProductView } from "@/components/ProductView";
 import { CustomProductLoader } from "@/components/CustomProductLoader";
 
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || "https://playerok-clone-two.vercel.app").replace(/\/$/, "");
+
 export function generateStaticParams() {
   return LISTINGS.slice(0, 60).map((l) => ({ slug: l.slug }));
 }
@@ -44,14 +46,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     "@type": "Product",
     name: listing.title,
     description: listing.description,
-    image: "https://playerok-clone-two.vercel.app/img/hero-apps.jpg",
+    image: `${SITE}/img/hero-apps.jpg`,
     category: `${listing.appName} · ${listing.categoryName}`,
     offers: {
       "@type": "Offer",
       price: listing.price,
       priceCurrency: "RUB",
       availability: "https://schema.org/InStock",
-      url: `https://playerok-clone-two.vercel.app/products/${listing.slug}`,
+      url: `${SITE}/products/${listing.slug}`,
     },
     ...(listing.reviews > 0
       ? {

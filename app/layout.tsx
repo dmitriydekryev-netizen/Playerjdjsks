@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   description:
     "Безопасная площадка для покупки и продажи игровой валюты, аккаунтов, доната, скинов и подписок. Гарантия сделки, автовыдача 24/7, тысячи проверенных продавцов.",
   keywords: ["игровая валюта", "донат", "аккаунты", "скины", "подписки", "маркетплейс"],
-  metadataBase: new URL("https://playerok-clone-two.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://playerok-clone-two.vercel.app"),
   applicationName: "Playerok",
   appleWebApp: { capable: true, title: "Playerok", statusBarStyle: "default" },
   alternates: { canonical: "/" },

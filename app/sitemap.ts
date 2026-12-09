@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { APPS, LISTINGS, SELLERS, CATEGORIES } from "@/lib/catalog";
 
-const BASE = "https://playerok-clone-two.vercel.app";
+const BASE = (process.env.NEXT_PUBLIC_SITE_URL || "https://playerok-clone-two.vercel.app").replace(/\/$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const staticPages = ["", "/catalog", "/games", "/sellers", "/reviews", "/giveaways", "/how-it-works", "/safety", "/payments", "/help", "/about", "/blog", "/contacts", "/referral", "/privacy", "/agreement", "/terms-of-sale", "/seller"].map((p) => ({
