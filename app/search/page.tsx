@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         {query ? <>Результаты по запросу «{query}»</> : "Поиск по каталогу"}
       </h1>
       <p className="text-[13px] text-ink-2 mt-0.5">
-        Найдено {formatNumber(listings.length)} {plural(listings.length, ["товар", "товара", "товаров"])} и {apps.length} {plural(apps.length, ["игра/приложение", "игры/приложения", "игр/приложений"])}
+        Найдено {`${formatNumber(listings.length)} ${plural(listings.length, ["товар", "товара", "товаров"])} и ${apps.length} ${plural(apps.length, ["игра/приложение", "игры/приложения", "игр/приложений"])}`}
       </p>
 
       {apps.length > 0 && (

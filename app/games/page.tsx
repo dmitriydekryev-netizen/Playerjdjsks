@@ -12,7 +12,7 @@ export default function GamesPage() {
   return (
     <div className="container-page pt-5">
       <h1 className="font-extrabold text-[26px] tracking-[-.02em]">Все игры и приложения</h1>
-      <p className="text-[13px] text-ink-2 mt-0.5">{APPS.length} {plural(APPS.length, ["игра и сервис", "игры и сервиса", "игр и сервисов"])} · {CATEGORIES.length} {plural(CATEGORIES.length, ["категория", "категории", "категорий"])} товаров</p>
+      <p className="text-[13px] text-ink-2 mt-0.5">{`${APPS.length} ${plural(APPS.length, ["игра и сервис", "игры и сервиса", "игр и сервисов"])} · ${CATEGORIES.length} ${plural(CATEGORIES.length, ["категория", "категории", "категорий"])} товаров`}</p>
       {groups.map((g) => (
         <section key={g.id} id={g.id} className="mt-6">
           <div className="flex items-center justify-between mb-3">
