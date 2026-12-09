@@ -3,7 +3,14 @@ import { APPS, LISTINGS, appHref, formatNumber, plural } from "@/lib/catalog";
 import { CatalogView } from "@/components/CatalogView";
 import { Icon, Logo } from "@/lib/icons";
 
-export const metadata = { title: "Поиск" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q = "" } = await searchParams;
+  const query = q.trim();
+  return {
+    title: query ? `Поиск: ${query}` : "Поиск по каталогу",
+    description: "Поиск игровых товаров, валюты, аккаунтов и подписок на Playerok.",
+  };
+}
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = "" } = await searchParams;
